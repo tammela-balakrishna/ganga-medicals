@@ -476,7 +476,7 @@ class UserViewSet(viewsets.ModelViewSet):
 
         logger.info(
             "Password reset completed successfully "
-            "for user id=%s",
+            "for user id=%s",vercel project ls
             user.pk,
         )
 
