@@ -1,3 +1,4 @@
+import os
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
@@ -221,17 +222,17 @@ class UserViewSet(viewsets.ModelViewSet):
             # Later, change this to your deployed
             # frontend URL.
 
-            frontend_url = (
-                'http://localhost:5173'
-            )
+            frontend_url = os.environ.get(
+    'FRONTEND_URL',
+    'http://localhost:5173',
+)
 
 
-            reset_url = (
-                f'{frontend_url}'
-                f'/reset-password/'
-                f'{uid}/'
-                f'{token}/'
-            )
+
+            reset_url =(
+    f'{frontend_url}/reset-password/'
+    f'{uid}/{token}/'
+)
 
 
             try:
