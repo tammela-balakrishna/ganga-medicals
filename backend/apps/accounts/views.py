@@ -24,7 +24,7 @@ User = get_user_model()
 
 class UserViewSet(viewsets.ModelViewSet):
     """
-    User management and authentication-related endpoints.
+    User management and authentication endpoints.
 
     Public:
         POST /api/auth/users/
@@ -36,8 +36,9 @@ class UserViewSet(viewsets.ModelViewSet):
 
     Admin:
         GET    /api/auth/users/
-        PATCH  /api/auth/users/<id>/
+        GET    /api/auth/users/<id>/
         PUT    /api/auth/users/<id>/
+        PATCH  /api/auth/users/<id>/
         DELETE /api/auth/users/<id>/
     """
 
@@ -50,26 +51,26 @@ class UserViewSet(viewsets.ModelViewSet):
 
     def get_permissions(self):
         """
-        Return permissions based on the current action.
+        Return permissions according to the current action.
         """
 
         # Public registration
         if self.action == "create":
             return [AllowAny()]
 
-        # Current logged-in user
+        # Current authenticated user
         if self.action == "me":
             return [IsAuthenticated()]
 
-        # Password reset request
+        # Forgot password
         if self.action == "reset_password":
             return [AllowAny()]
 
-        # Password reset confirmation
+        # Confirm password reset
         if self.action == "reset_password_confirm":
             return [AllowAny()]
 
-        # All other user management operations
+        # User management
         return [IsAdminOrSuper()]
 
     # ============================================================
@@ -79,7 +80,7 @@ class UserViewSet(viewsets.ModelViewSet):
     def get_serializer_class(self):
         """
         Use RegisterSerializer during registration.
-        Use UserSerializer for all other actions.
+        Use UserSerializer everywhere else.
         """
 
         if self.action == "create":
@@ -88,22 +89,14 @@ class UserViewSet(viewsets.ModelViewSet):
         return UserSerializer
 
     # ============================================================
-    # REGISTRATION
+    # REGISTER USER
     # ============================================================
 
     def create(self, request, *args, **kwargs):
         """
-        Public user registration.
+        Register a new user.
 
-        POST:
-            /api/auth/users/
-
-        Body:
-            {
-                "username": "...",
-                "email": "...",
-                "password": "..."
-            }
+        POST /api/auth/users/
         """
 
         serializer = self.get_serializer(
@@ -139,8 +132,7 @@ class UserViewSet(viewsets.ModelViewSet):
         """
         Return the currently authenticated user.
 
-        GET:
-            /api/auth/users/me/
+        GET /api/auth/users/me/
         """
 
         serializer = UserSerializer(
@@ -164,19 +156,14 @@ class UserViewSet(viewsets.ModelViewSet):
     )
     def reset_password(self, request):
         """
-        Request a password reset email.
+        Send a password reset email.
 
-        POST:
-            /api/auth/users/reset_password/
+        POST /api/auth/users/reset_password/
 
-        Body:
-            {
-                "email": "user@example.com"
-            }
-
-        Security:
-            The same successful response is returned whether
-            or not the email address belongs to an account.
+        Request:
+        {
+            "email": "user@example.com"
+        }
         """
 
         email = (
@@ -206,7 +193,7 @@ class UserViewSet(viewsets.ModelViewSet):
             is_active=True,
         ).first()
 
-        # Do not reveal whether an account exists
+        # Do not reveal whether an account exists.
         if not user:
             return Response(
                 {
@@ -220,8 +207,9 @@ class UserViewSet(viewsets.ModelViewSet):
             )
 
         try:
+
             # ----------------------------------------------------
-            # Generate secure password reset token
+            # Generate password reset token
             # ----------------------------------------------------
 
             token = default_token_generator.make_token(
@@ -236,8 +224,8 @@ class UserViewSet(viewsets.ModelViewSet):
 
             frontend_url = os.environ.get(
                 "FRONTEND_URL",
-                "http://localhost:5173",
-            ).rstrip("/")
+                "http://127.0.0.1:5173",
+            ).strip().rstrip("/")
 
             reset_url = (
                 f"{frontend_url}/reset-password/"
@@ -245,17 +233,19 @@ class UserViewSet(viewsets.ModelViewSet):
             )
 
             # ----------------------------------------------------
-            # Email configuration
+            # Email sender
             # ----------------------------------------------------
 
             from_email = os.environ.get(
-                "DEFAULT_FROM_EMAIL"
-            )
+                "DEFAULT_FROM_EMAIL",
+                "",
+            ).strip()
 
             if not from_email:
                 from_email = os.environ.get(
-                    "EMAIL_HOST_USER"
-                )
+                    "EMAIL_HOST_USER",
+                    "",
+                ).strip()
 
             if not from_email:
                 raise RuntimeError(
@@ -264,26 +254,49 @@ class UserViewSet(viewsets.ModelViewSet):
                 )
 
             # ----------------------------------------------------
+            # Email subject
+            # ----------------------------------------------------
+
+            subject = (
+                "Ganga Medicals - Password Reset"
+            )
+
+            # ----------------------------------------------------
+            # Email message
+            # ----------------------------------------------------
+
+            message = (
+                "Hello,\n\n"
+
+                "You requested a password reset "
+                "for your Ganga Medicals account.\n\n"
+
+                "Click the link below to create "
+                "a new password:\n\n"
+
+                f"{reset_url}\n\n"
+
+                "This link is valid for a limited "
+                "period and can only be used once.\n\n"
+
+                "If you did not request this password "
+                "reset, you can safely ignore this email.\n\n"
+
+                "Regards,\n"
+                "Ganga Medicals"
+            )
+
+            # ----------------------------------------------------
             # Send email
             # ----------------------------------------------------
 
             send_mail(
-                subject="Ganga Medicals - Password Reset",
-                message=(
-                    "Hello,\n\n"
-                    "You requested a password reset "
-                    "for your Ganga Medicals account.\n\n"
-                    "Reset your password using the link below:\n\n"
-                    f"{reset_url}\n\n"
-                    "This link is valid only for a limited "
-                    "period and can only be used once.\n\n"
-                    "If you did not request this password "
-                    "reset, you can safely ignore this email.\n\n"
-                    "Regards,\n"
-                    "Ganga Medicals"
-                ),
+                subject=subject,
+                message=message,
                 from_email=from_email,
-                recipient_list=[user.email],
+                recipient_list=[
+                    user.email
+                ],
                 fail_silently=False,
             )
 
@@ -294,8 +307,6 @@ class UserViewSet(viewsets.ModelViewSet):
             )
 
         except Exception:
-            # Log complete SMTP/configuration traceback
-            # in Render logs, but don't expose details to users.
             logger.exception(
                 "Password reset email failed "
                 "for email=%s",
@@ -313,7 +324,7 @@ class UserViewSet(viewsets.ModelViewSet):
             )
 
         # --------------------------------------------------------
-        # Success
+        # Successful response
         # --------------------------------------------------------
 
         return Response(
@@ -341,15 +352,14 @@ class UserViewSet(viewsets.ModelViewSet):
         """
         Confirm password reset.
 
-        POST:
-            /api/auth/users/reset_password_confirm/
+        POST /api/auth/users/reset_password_confirm/
 
-        Body:
-            {
-                "uid": 1,
-                "token": "...",
-                "new_password": "..."
-            }
+        Request:
+        {
+            "uid": 1,
+            "token": "...",
+            "new_password": "..."
+        }
         """
 
         uid = request.data.get("uid")
@@ -387,7 +397,7 @@ class UserViewSet(viewsets.ModelViewSet):
             )
 
         # --------------------------------------------------------
-        # Validate new password
+        # Validate password
         # --------------------------------------------------------
 
         if not new_password:
@@ -416,11 +426,13 @@ class UserViewSet(viewsets.ModelViewSet):
         # --------------------------------------------------------
 
         try:
+
             user = User.objects.get(
                 pk=uid
             )
 
         except User.DoesNotExist:
+
             return Response(
                 {
                     "detail": (
@@ -431,7 +443,7 @@ class UserViewSet(viewsets.ModelViewSet):
             )
 
         # --------------------------------------------------------
-        # Validate token
+        # Validate reset token
         # --------------------------------------------------------
 
         if not default_token_generator.check_token(
@@ -449,7 +461,7 @@ class UserViewSet(viewsets.ModelViewSet):
             )
 
         # --------------------------------------------------------
-        # Change password
+        # Set new password
         # --------------------------------------------------------
 
         user.set_password(

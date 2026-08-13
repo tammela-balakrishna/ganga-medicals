@@ -22,7 +22,12 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.environ["SECRET_KEY"]
 
-DEBUG = os.environ.get("DEBUG", "False").lower() == "true"
+DEBUG = (
+    os.environ.get("DEBUG", "False")
+    .strip()
+    .lower()
+    == "true"
+)
 
 ALLOWED_HOSTS = [
     host.strip()
@@ -53,7 +58,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "django_filters",
 
-    # Ganga Medicals apps
+    # Ganga Medicals
     "apps.accounts",
     "apps.products",
     "apps.orders",
@@ -70,7 +75,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
 
-    # Static files in production
+    # Static files
     "whitenoise.middleware.WhiteNoiseMiddleware",
 
     # CORS
@@ -117,7 +122,7 @@ TEMPLATES = [
 
 # ============================================================
 # DATABASE
-# PostgreSQL / Supabase / Render DATABASE_URL
+# PostgreSQL / Supabase
 # ============================================================
 
 DATABASE_URL = os.environ.get("DATABASE_URL")
@@ -212,7 +217,9 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 STORAGES = {
     "default": {
-        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "BACKEND": (
+            "django.core.files.storage.FileSystemStorage"
+        ),
     },
 
     "staticfiles": {
@@ -272,7 +279,7 @@ SIMPLE_JWT = {
 # ============================================================
 
 CORS_ALLOWED_ORIGINS = [
-    origin.strip()
+    origin.strip().rstrip("/")
     for origin in os.environ.get(
         "CORS_ALLOWED_ORIGINS",
         "http://localhost:5173",
@@ -288,7 +295,7 @@ CORS_ALLOW_CREDENTIALS = True
 # ============================================================
 
 CSRF_TRUSTED_ORIGINS = [
-    origin.strip()
+    origin.strip().rstrip("/")
     for origin in os.environ.get(
         "CSRF_TRUSTED_ORIGINS",
         "",
@@ -299,11 +306,11 @@ CSRF_TRUSTED_ORIGINS = [
 
 # ============================================================
 # CLOUDINARY
-# Product images are uploaded to Cloudinary.
-# Product.image stores the Cloudinary URL.
 # ============================================================
 
-CLOUDINARY_URL = os.environ.get("CLOUDINARY_URL")
+CLOUDINARY_URL = os.environ.get(
+    "CLOUDINARY_URL",
+)
 
 if CLOUDINARY_URL:
     cloudinary.config(
@@ -320,13 +327,17 @@ else:
 # RAZORPAY
 # ============================================================
 
-RAZORPAY_KEY = os.environ.get("RAZORPAY_KEY")
+RAZORPAY_KEY = os.environ.get(
+    "RAZORPAY_KEY",
+)
 
-RAZORPAY_SECRET = os.environ.get("RAZORPAY_SECRET")
+RAZORPAY_SECRET = os.environ.get(
+    "RAZORPAY_SECRET",
+)
 
 
 # ============================================================
-# EMAIL
+# EMAIL - GMAIL SMTP
 # ============================================================
 
 EMAIL_BACKEND = (
@@ -336,7 +347,7 @@ EMAIL_BACKEND = (
 EMAIL_HOST = os.environ.get(
     "EMAIL_HOST",
     "smtp.gmail.com",
-)
+).strip()
 
 EMAIL_PORT = int(
     os.environ.get(
@@ -349,27 +360,60 @@ EMAIL_USE_TLS = (
     os.environ.get(
         "EMAIL_USE_TLS",
         "True",
-    ).lower()
+    )
+    .strip()
+    .lower()
     == "true"
 )
 
 EMAIL_HOST_USER = os.environ.get(
-    "EMAIL_HOST_USER"
-)
+    "EMAIL_HOST_USER",
+    "",
+).strip()
 
 EMAIL_HOST_PASSWORD = os.environ.get(
-    "EMAIL_HOST_PASSWORD"
-)
+    "EMAIL_HOST_PASSWORD",
+    "",
+).strip()
 
 DEFAULT_FROM_EMAIL = os.environ.get(
     "DEFAULT_FROM_EMAIL",
     EMAIL_HOST_USER,
-)
+).strip()
 
 
 # ============================================================
-# PRODUCTION SECURITY
+# FRONTEND URL
+# Used by password-reset emails
 # ============================================================
+
+FRONTEND_URL = os.environ.get(
+    "FRONTEND_URL",
+    "http://localhost:5173",
+).strip().rstrip("/")
+
+
+# ============================================================
+# PRODUCTION EMAIL VALIDATION
+# ============================================================
+
+if not DEBUG:
+
+    if not EMAIL_HOST_USER:
+        raise RuntimeError(
+            "EMAIL_HOST_USER is not configured."
+        )
+
+    if not EMAIL_HOST_PASSWORD:
+        raise RuntimeError(
+            "EMAIL_HOST_PASSWORD is not configured."
+        )
+
+    if not DEFAULT_FROM_EMAIL:
+        raise RuntimeError(
+            "DEFAULT_FROM_EMAIL is not configured."
+        )
+
 
 # ============================================================
 # PRODUCTION SECURITY
@@ -377,6 +421,7 @@ DEFAULT_FROM_EMAIL = os.environ.get(
 
 if not DEBUG:
 
+    # Render terminates HTTPS at the proxy.
     SECURE_PROXY_SSL_HEADER = (
         "HTTP_X_FORWARDED_PROTO",
         "https",
@@ -401,3 +446,45 @@ if not DEBUG:
     )
 
     X_FRAME_OPTIONS = "DENY"
+
+
+# ============================================================
+# LOGGING
+# ============================================================
+
+LOGGING = {
+    "version": 1,
+
+    "disable_existing_loggers": False,
+
+    "formatters": {
+        "verbose": {
+            "format": (
+                "{levelname} {asctime} "
+                "{name} {message}"
+            ),
+            "style": "{",
+        },
+    },
+
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "verbose",
+        },
+    },
+
+    "loggers": {
+        "django": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+
+        "apps.accounts": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+    },
+}
