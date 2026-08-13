@@ -1,4 +1,6 @@
+import logging
 import os
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
@@ -15,6 +17,8 @@ from .serializers import (
 )
 
 
+logger = logging.getLogger(__name__)
+
 User = get_user_model()
 
 
@@ -23,90 +27,83 @@ class UserViewSet(viewsets.ModelViewSet):
     User management and authentication-related endpoints.
 
     Public:
-        POST /users/
+        POST /api/auth/users/
+        POST /api/auth/users/reset_password/
+        POST /api/auth/users/reset_password_confirm/
 
     Authenticated:
-        GET /users/me/
+        GET /api/auth/users/me/
 
     Admin:
-        GET    /users/
-        PATCH  /users/<id>/
-        PUT    /users/<id>/
-        DELETE /users/<id>/
-
-    Password reset:
-        POST /users/reset_password/
-        POST /users/reset_password_confirm/
+        GET    /api/auth/users/
+        PATCH  /api/auth/users/<id>/
+        PUT    /api/auth/users/<id>/
+        DELETE /api/auth/users/<id>/
     """
 
     queryset = User.objects.all()
-
     serializer_class = UserSerializer
 
-
-    # =====================================================
+    # ============================================================
     # PERMISSIONS
-    # =====================================================
+    # ============================================================
 
     def get_permissions(self):
+        """
+        Return permissions based on the current action.
+        """
 
         # Public registration
-        if self.action == 'create':
-            return [
-                AllowAny()
-            ]
-
+        if self.action == "create":
+            return [AllowAny()]
 
         # Current logged-in user
-        if self.action == 'me':
-            return [
-                IsAuthenticated()
-            ]
-
+        if self.action == "me":
+            return [IsAuthenticated()]
 
         # Password reset request
-        if self.action == 'reset_password':
-            return [
-                AllowAny()
-            ]
-
+        if self.action == "reset_password":
+            return [AllowAny()]
 
         # Password reset confirmation
-        if self.action == 'reset_password_confirm':
-            return [
-                AllowAny()
-            ]
+        if self.action == "reset_password_confirm":
+            return [AllowAny()]
 
+        # All other user management operations
+        return [IsAdminOrSuper()]
 
-        # All other user-management operations
-        # require ADMIN / SUPER_ADMIN.
-        return [
-            IsAdminOrSuper()
-        ]
-
-
-    # =====================================================
+    # ============================================================
     # SERIALIZER
-    # =====================================================
+    # ============================================================
 
     def get_serializer_class(self):
+        """
+        Use RegisterSerializer during registration.
+        Use UserSerializer for all other actions.
+        """
 
-        if self.action == 'create':
+        if self.action == "create":
             return RegisterSerializer
 
         return UserSerializer
 
-
-    # =====================================================
+    # ============================================================
     # REGISTRATION
-    # =====================================================
+    # ============================================================
 
     def create(self, request, *args, **kwargs):
         """
         Public user registration.
 
-        The role is controlled by RegisterSerializer
-        and cannot be supplied by the frontend.
+        POST:
+            /api/auth/users/
+
+        Body:
+            {
+                "username": "...",
+                "email": "...",
+                "password": "..."
+            }
         """
 
         serializer = self.get_serializer(
@@ -125,25 +122,25 @@ class UserViewSet(viewsets.ModelViewSet):
 
         return Response(
             response_serializer.data,
-            status=status.HTTP_201_CREATED
+            status=status.HTTP_201_CREATED,
         )
 
-
-    # =====================================================
+    # ============================================================
     # CURRENT USER
-    # =====================================================
+    # ============================================================
 
     @action(
         detail=False,
-        methods=['get'],
-        permission_classes=[
-            IsAuthenticated
-        ],
-        url_path='me',
+        methods=["get"],
+        permission_classes=[IsAuthenticated],
+        url_path="me",
     )
     def me(self, request):
         """
         Return the currently authenticated user.
+
+        GET:
+            /api/auth/users/me/
         """
 
         serializer = UserSerializer(
@@ -152,25 +149,22 @@ class UserViewSet(viewsets.ModelViewSet):
 
         return Response(
             serializer.data,
-            status=status.HTTP_200_OK
+            status=status.HTTP_200_OK,
         )
 
-
-    # =====================================================
+    # ============================================================
     # PASSWORD RESET REQUEST
-    # =====================================================
+    # ============================================================
 
     @action(
         detail=False,
-        methods=['post'],
-        permission_classes=[
-            AllowAny
-        ],
-        url_path='reset_password',
+        methods=["post"],
+        permission_classes=[AllowAny],
+        url_path="reset_password",
     )
     def reset_password(self, request):
         """
-        Request a password reset.
+        Request a password reset email.
 
         POST:
             /api/auth/users/reset_password/
@@ -180,35 +174,55 @@ class UserViewSet(viewsets.ModelViewSet):
                 "email": "user@example.com"
             }
 
-        For security, the same response is returned
-        whether or not the email exists.
+        Security:
+            The same successful response is returned whether
+            or not the email address belongs to an account.
         """
 
         email = (
-            request.data.get('email')
-            or ''
+            request.data.get("email") or ""
         ).strip().lower()
 
+        # --------------------------------------------------------
+        # Validate email
+        # --------------------------------------------------------
 
         if not email:
-
             return Response(
                 {
-                    'email': [
-                        'Email address is required.'
+                    "email": [
+                        "Email address is required."
                     ]
                 },
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # --------------------------------------------------------
+        # Find active user
+        # --------------------------------------------------------
 
         user = User.objects.filter(
             email__iexact=email,
             is_active=True,
         ).first()
 
+        # Do not reveal whether an account exists
+        if not user:
+            return Response(
+                {
+                    "detail": (
+                        "If an account exists for this "
+                        "email address, a password reset "
+                        "link has been sent."
+                    )
+                },
+                status=status.HTTP_200_OK,
+            )
 
-        if user:
+        try:
+            # ----------------------------------------------------
+            # Generate secure password reset token
+            # ----------------------------------------------------
 
             token = default_token_generator.make_token(
                 user
@@ -216,81 +230,114 @@ class UserViewSet(viewsets.ModelViewSet):
 
             uid = user.pk
 
-
-            # Development-friendly reset URL.
-            #
-            # Later, change this to your deployed
-            # frontend URL.
+            # ----------------------------------------------------
+            # Production frontend URL
+            # ----------------------------------------------------
 
             frontend_url = os.environ.get(
-    'FRONTEND_URL',
-    'http://localhost:5173',
-)
+                "FRONTEND_URL",
+                "http://localhost:5173",
+            ).rstrip("/")
 
+            reset_url = (
+                f"{frontend_url}/reset-password/"
+                f"{uid}/{token}"
+            )
 
+            # ----------------------------------------------------
+            # Email configuration
+            # ----------------------------------------------------
 
-            reset_url =(
-    f'{frontend_url}/reset-password/'
-    f'{uid}/{token}/'
-)
+            from_email = os.environ.get(
+                "DEFAULT_FROM_EMAIL"
+            )
 
-
-            try:
-
-                send_mail(
-                    subject='Ganga Medicals - Password Reset',
-                    message=(
-                        'You requested a password reset '
-                        'for your Ganga Medicals account.\n\n'
-                        f'Reset your password using this link:\n'
-                        f'{reset_url}\n\n'
-                        'If you did not request this, '
-                        'you can safely ignore this email.'
-                    ),
-                    from_email=None,
-                    recipient_list=[
-                        user.email
-                    ],
-                    fail_silently=False,
+            if not from_email:
+                from_email = os.environ.get(
+                    "EMAIL_HOST_USER"
                 )
 
-            except Exception as error:
-
-                print(
-                    'Password reset email error:',
-                    error
+            if not from_email:
+                raise RuntimeError(
+                    "DEFAULT_FROM_EMAIL or "
+                    "EMAIL_HOST_USER is not configured."
                 )
 
+            # ----------------------------------------------------
+            # Send email
+            # ----------------------------------------------------
 
-        # Do not reveal whether an account exists.
+            send_mail(
+                subject="Ganga Medicals - Password Reset",
+                message=(
+                    "Hello,\n\n"
+                    "You requested a password reset "
+                    "for your Ganga Medicals account.\n\n"
+                    "Reset your password using the link below:\n\n"
+                    f"{reset_url}\n\n"
+                    "This link is valid only for a limited "
+                    "period and can only be used once.\n\n"
+                    "If you did not request this password "
+                    "reset, you can safely ignore this email.\n\n"
+                    "Regards,\n"
+                    "Ganga Medicals"
+                ),
+                from_email=from_email,
+                recipient_list=[user.email],
+                fail_silently=False,
+            )
+
+            logger.info(
+                "Password reset email sent successfully "
+                "for user id=%s",
+                user.pk,
+            )
+
+        except Exception:
+            # Log complete SMTP/configuration traceback
+            # in Render logs, but don't expose details to users.
+            logger.exception(
+                "Password reset email failed "
+                "for email=%s",
+                email,
+            )
+
+            return Response(
+                {
+                    "detail": (
+                        "Unable to send the password reset "
+                        "email. Please try again later."
+                    )
+                },
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+        # --------------------------------------------------------
+        # Success
+        # --------------------------------------------------------
+
         return Response(
             {
-                'detail': (
-                    'If an account exists for this '
-                    'email address, a password reset '
-                    'link has been sent.'
+                "detail": (
+                    "If an account exists for this "
+                    "email address, a password reset "
+                    "link has been sent."
                 )
             },
-            status=status.HTTP_200_OK
+            status=status.HTTP_200_OK,
         )
 
-
-    # =====================================================
+    # ============================================================
     # PASSWORD RESET CONFIRMATION
-    # =====================================================
+    # ============================================================
 
     @action(
         detail=False,
-        methods=['post'],
-        permission_classes=[
-            AllowAny
-        ],
-        url_path='reset_password_confirm',
+        methods=["post"],
+        permission_classes=[AllowAny],
+        url_path="reset_password_confirm",
     )
-    def reset_password_confirm(
-        self,
-        request
-    ):
+    def reset_password_confirm(self, request):
         """
         Confirm password reset.
 
@@ -305,115 +352,105 @@ class UserViewSet(viewsets.ModelViewSet):
             }
         """
 
-        uid = request.data.get('uid')
-        token = request.data.get('token')
+        uid = request.data.get("uid")
+        token = request.data.get("token")
         new_password = request.data.get(
-            'new_password'
+            "new_password"
         )
 
-
-        # -------------------------------------------------
-        # Validate required fields
-        # -------------------------------------------------
+        # --------------------------------------------------------
+        # Validate UID
+        # --------------------------------------------------------
 
         if not uid:
-
             return Response(
                 {
-                    'uid': [
-                        'UID is required.'
+                    "uid": [
+                        "UID is required."
                     ]
                 },
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # --------------------------------------------------------
+        # Validate token
+        # --------------------------------------------------------
 
         if not token:
-
             return Response(
                 {
-                    'token': [
-                        'Reset token is required.'
+                    "token": [
+                        "Reset token is required."
                     ]
                 },
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # --------------------------------------------------------
+        # Validate new password
+        # --------------------------------------------------------
 
         if not new_password:
-
             return Response(
                 {
-                    'new_password': [
-                        'New password is required.'
+                    "new_password": [
+                        "New password is required."
                     ]
                 },
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
-
-
-        # -------------------------------------------------
-        # Password length
-        # -------------------------------------------------
 
         if len(new_password) < 8:
-
             return Response(
                 {
-                    'new_password': [
-                        'Password must contain at least '
-                        '8 characters.'
+                    "new_password": [
+                        "Password must contain at least "
+                        "8 characters."
                     ]
                 },
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
-
-        # -------------------------------------------------
+        # --------------------------------------------------------
         # Find user
-        # -------------------------------------------------
+        # --------------------------------------------------------
 
         try:
-
             user = User.objects.get(
                 pk=uid
             )
 
         except User.DoesNotExist:
-
             return Response(
                 {
-                    'detail': (
-                        'Invalid password reset request.'
+                    "detail": (
+                        "Invalid password reset request."
                     )
                 },
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
-
-        # -------------------------------------------------
+        # --------------------------------------------------------
         # Validate token
-        # -------------------------------------------------
+        # --------------------------------------------------------
 
         if not default_token_generator.check_token(
             user,
-            token
+            token,
         ):
-
             return Response(
                 {
-                    'detail': (
-                        'Invalid or expired password '
-                        'reset token.'
+                    "detail": (
+                        "Invalid or expired password "
+                        "reset token."
                     )
                 },
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
-
-        # -------------------------------------------------
+        # --------------------------------------------------------
         # Change password
-        # -------------------------------------------------
+        # --------------------------------------------------------
 
         user.set_password(
             new_password
@@ -421,16 +458,21 @@ class UserViewSet(viewsets.ModelViewSet):
 
         user.save(
             update_fields=[
-                'password'
+                "password"
             ]
         )
 
+        logger.info(
+            "Password reset completed successfully "
+            "for user id=%s",
+            user.pk,
+        )
 
         return Response(
             {
-                'detail': (
-                    'Password has been reset successfully.'
+                "detail": (
+                    "Password has been reset successfully."
                 )
             },
-            status=status.HTTP_200_OK
+            status=status.HTTP_200_OK,
         )
