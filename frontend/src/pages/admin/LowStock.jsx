@@ -12,9 +12,9 @@ import {
 } from 'lucide-react'
 
 import { lowStockProducts } from '../../services/api'
-const navigate = useNavigate()
 
 export default function LowStock() {
+  const navigate = useNavigate()
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -89,7 +89,7 @@ export default function LowStock() {
    * Django Admin product URL
    *
    * Development:
-   * http://127.0.0.1:8000/admin/products/1/change/
+   * http://127.0.0.1:8000/admin/products/product/1/change/
    *
    * Production:
    * Change VITE_DJANGO_ADMIN_URL in .env
@@ -842,9 +842,10 @@ const getAdminProductUrl = (id) => {
                             text-right
                           ">
 
-                           <button
-  type="button"
-  onClick={() => navigate(`/admin/products/product/${item.id}/edit`)}
+                           <a
+  href={getAdminProductUrl(item.id)}
+  target="_blank"
+  rel="noopener noreferrer"
   className="
     inline-flex
     items-center
@@ -860,12 +861,12 @@ const getAdminProductUrl = (id) => {
     transition
     hover:bg-emerald-700
     hover:shadow-md
-"
+  "
 >
   Manage Product
 
   <ArrowRight className="h-3.5 w-3.5" />
-</button>
+</a>
 
                          
 
@@ -1103,7 +1104,7 @@ const getAdminProductUrl = (id) => {
           </p>
 
           <a
-            href= {`${import.meta.env.VITE_DJANGO_ADMIN_URL}/admin/products/product`}
+            href={`${import.meta.env.VITE_DJANGO_ADMIN_URL || "https://ganga-medicals.onrender.com"}/admin/products/product`}
             target="_blank"
             rel="noopener noreferrer"
             className="
