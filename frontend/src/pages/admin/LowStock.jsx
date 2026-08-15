@@ -95,7 +95,13 @@ export default function LowStock() {
    * Change VITE_DJANGO_ADMIN_URL in .env
    */
 
+const getAdminProductUrl = (id) => {
+  const adminUrl =
+    import.meta.env.VITE_DJANGO_ADMIN_URL ||
+    'https://ganga-medicals.onrender.com'
 
+  return `${adminUrl}/admin/products/product/${id}/change/`
+}
 
 
   return (
@@ -1033,9 +1039,10 @@ export default function LowStock() {
                           </div>
 
 
-<button
-  type="button"
-  onClick={() => navigate(`/admin/products/${item.id}/edit`)}
+<a
+  href={getAdminProductUrl(item.id)}
+  target="_blank"
+  rel="noopener noreferrer"
   className="
     inline-flex
     items-center
@@ -1056,7 +1063,7 @@ export default function LowStock() {
   Manage Product
 
   <ArrowRight className="h-3.5 w-3.5" />
-</button>
+</a>
 
 
                         </div>
