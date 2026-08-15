@@ -11,6 +11,7 @@ import ProductsAdmin from './pages/admin/ProductsAdmin'
 import ProductForm from './pages/admin/ProductForm'
 import LowStock from './pages/admin/LowStock'
 import ExpiringSoon from './pages/admin/ExpiringSoon'
+import Inventory from './pages/admin/Inventory'
 
 import ProtectedRoute from './components/ProtectedRoute'
 import Header from './components/Header'
@@ -20,22 +21,36 @@ import ProductDetail from './pages/products/ProductDetail'
 import Profile from './pages/Profile'
 import CartPage from './pages/Cart'
 import Checkout from './pages/checkout/Checkout'
-import Inventory from './pages/admin/Inventory'
+
 
 export default function App() {
   return (
     <div className="min-h-screen bg-gray-50">
+
       <Header />
 
       <main className="p-4">
+
         <Routes>
 
-          {/* Public */}
-          <Route path="/" element={<Navigate to="/products" replace />} />
+          {/* =====================================================
+              PUBLIC
+          ===================================================== */}
 
-          <Route path="/register" element={<Register />} />
+          <Route
+            path="/"
+            element={<Navigate to="/products" replace />}
+          />
 
-          <Route path="/login" element={<Login />} />
+          <Route
+            path="/register"
+            element={<Register />}
+          />
+
+          <Route
+            path="/login"
+            element={<Login />}
+          />
 
           <Route
             path="/forgot-password"
@@ -47,7 +62,11 @@ export default function App() {
             element={<ResetPassword />}
           />
 
-          {/* Products */}
+
+          {/* =====================================================
+              PRODUCTS
+          ===================================================== */}
+
           <Route
             path="/products"
             element={<ProductsList />}
@@ -58,7 +77,11 @@ export default function App() {
             element={<ProductDetail />}
           />
 
-          {/* Protected user pages */}
+
+          {/* =====================================================
+              PROTECTED USER PAGES
+          ===================================================== */}
+
           <Route
             path="/profile"
             element={
@@ -70,7 +93,11 @@ export default function App() {
 
           <Route
             path="/cart"
-            element={<CartPage />}
+            element={
+              <ProtectedRoute>
+                <CartPage />
+              </ProtectedRoute>
+            }
           />
 
           <Route
@@ -82,7 +109,10 @@ export default function App() {
             }
           />
 
-          {/* ================= ADMIN ================= */}
+
+          {/* =====================================================
+              ADMIN DASHBOARD
+          ===================================================== */}
 
           <Route
             path="/admin"
@@ -92,6 +122,11 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+
+
+          {/* =====================================================
+              ADMIN PRODUCTS
+          ===================================================== */}
 
           <Route
             path="/admin/products"
@@ -110,18 +145,35 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-<Route
-  path="/admin/products/:id/edit"
-  element={
-    <ProtectedRoute adminOnly>
-      <ProductForm />
-    </ProtectedRoute>
-  }
-/>
+
           <Route
-  path="/admin/inventory"
-  element={<Inventory />}
-/>
+            path="/admin/products/:id/edit"
+            element={
+              <ProtectedRoute adminOnly>
+                <ProductForm />
+              </ProtectedRoute>
+            }
+          />
+
+
+          {/* =====================================================
+              ADMIN INVENTORY
+          ===================================================== */}
+
+          <Route
+            path="/admin/inventory"
+            element={
+              <ProtectedRoute adminOnly>
+                <Inventory />
+              </ProtectedRoute>
+            }
+          />
+
+
+          {/* =====================================================
+              ADMIN LOW STOCK
+          ===================================================== */}
+
           <Route
             path="/admin/products/low_stock"
             element={
@@ -130,6 +182,11 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+
+
+          {/* =====================================================
+              ADMIN EXPIRING SOON
+          ===================================================== */}
 
           <Route
             path="/admin/products/expiring_soon"
@@ -140,20 +197,30 @@ export default function App() {
             }
           />
 
-          {/* Other */}
+
+          {/* =====================================================
+              TAILWIND TEST
+          ===================================================== */}
+
           <Route
             path="/tailwind-test"
             element={<Navigate to="/products" replace />}
           />
 
-          {/* 404 */}
+
+          {/* =====================================================
+              404
+          ===================================================== */}
+
           <Route
             path="*"
             element={<Navigate to="/" replace />}
           />
 
         </Routes>
+
       </main>
+
     </div>
   )
 }
