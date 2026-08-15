@@ -207,6 +207,13 @@ export default function Dashboard() {
             description="Add, edit and manage medicines"
             iconClass="bg-emerald-50 text-emerald-600"
           />
+          <QuickAction
+  to="/admin/inventory"
+  icon={<Boxes className="h-5 w-5" />}
+  title="Inventory"
+  description="Manage batches, stock and inventory"
+  iconClass="bg-blue-50 text-blue-600"
+/>
 
           <QuickAction
             to="/admin/products/low_stock"

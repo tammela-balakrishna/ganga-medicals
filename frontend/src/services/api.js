@@ -658,7 +658,85 @@ export function getReports() {
   )
 }
 
+// =====================================================
+// INVENTORY
+// =====================================================
 
+export function fetchInventory(params) {
+  return api.get(
+    'inventory/',
+    {
+      params,
+    }
+  )
+}
+
+
+export function fetchInventoryBatch(id) {
+  return api.get(
+    `inventory/${id}/`
+  )
+}
+
+
+export function createInventoryBatch(data) {
+  return api.post(
+    'inventory/',
+    data
+  )
+}
+
+
+export function updateInventoryBatch(id, data) {
+  return api.patch(
+    `inventory/${id}/`,
+    data
+  )
+}
+
+
+export function deleteInventoryBatch(id) {
+  return api.delete(
+    `inventory/${id}/`
+  )
+}
+
+
+export function stockIn(data) {
+  return api.post(
+    'inventory/stock-in/',
+    data
+  )
+}
+
+
+export function adjustStock(data) {
+  return api.post(
+    'inventory/adjust-stock/',
+    data
+  )
+}
+
+
+export function fetchLowStockInventory() {
+  return api.get(
+    'inventory/low-stock/'
+  )
+}
+
+
+export function fetchExpiringInventory() {
+  return api.get(
+    'inventory/expiring/'
+  )
+}
+
+
+export function fetchStockHistory() {
+  return api.get(
+    'inventory/stock-history/'
+  )
+}
 // =====================================================
 // EXPORT
 // =====================================================

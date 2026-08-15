@@ -20,7 +20,7 @@ import ProductDetail from './pages/products/ProductDetail'
 import Profile from './pages/Profile'
 import CartPage from './pages/Cart'
 import Checkout from './pages/checkout/Checkout'
-
+import Inventory from './admin/Inventory'
 
 export default function App() {
   return (
@@ -119,7 +119,10 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-
+          <Route
+  path="/admin/inventory"
+  element={<Inventory />}
+/>
           <Route
             path="/admin/products/low_stock"
             element={
