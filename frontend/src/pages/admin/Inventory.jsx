@@ -12,6 +12,7 @@ import {
   fetchInventory,
   fetchLowStockInventory,
   fetchExpiringInventory,
+  fetchStockHistory,
 } from '../../services/api'
 
 
@@ -20,27 +21,63 @@ export default function Inventory() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [search, setSearch] = useState('')
+  const [transactions, setTransactions] = useState([])
+const [historyLoading, setHistoryLoading] = useState(false)
+const [lowStock, setLowStock] = useState([])
+const [expiring, setExpiring] = useState([])
+const [alertLoading, setAlertLoading] = useState(false)
+const loadInventoryAlerts = async () => {
+  try {
+    setAlertLoading(true)
 
-  const loadInventory = async () => {
-    try {
-      setLoading(true)
-      setError(null)
+    const [lowStockResponse, expiringResponse] =
+      await Promise.all([
+        fetchLowStockInventory(),
+        fetchExpiringInventory(),
+      ])
 
-      const response = await fetchInventory()
+    setLowStock(
+      lowStockResponse.data?.results ||
+      lowStockResponse.data ||
+      []
+    )
 
-      setBatches(response.data || [])
-    } catch (err) {
-      console.error('Inventory loading failed:', err)
-      setError(err)
-    } finally {
-      setLoading(false)
-    }
+    setExpiring(
+      expiringResponse.data?.results ||
+      expiringResponse.data ||
+      []
+    )
+  } catch (err) {
+    console.error(
+      'Inventory alerts loading failed:',
+      err
+    )
+  } finally {
+    setAlertLoading(false)
   }
+}
+const loadStockHistory = async () => {
+  try {
+    setHistoryLoading(true)
+
+    const response = await fetchStockHistory()
+
+    setTransactions(
+      response.data?.results || response.data || []
+    )
+  } catch (err) {
+    console.error('Stock history loading failed:', err)
+  } finally {
+    setHistoryLoading(false)
+  }
+}
 
 
-  useEffect(() => {
-    loadInventory()
-  }, [])
+useEffect(() => {
+  loadInventory()
+  loadStockHistory()
+  loadInventoryAlerts()
+}, [])
 
 
   const filteredBatches = batches.filter((batch) => {
@@ -288,7 +325,125 @@ export default function Inventory() {
             Please refresh and try again.
           </div>
         )}
+<div className="
+  mb-6
+  grid
+  gap-4
+  sm:grid-cols-2
+">
 
+  {/* LOW STOCK */}
+
+  <div className="
+    rounded-2xl
+    border
+    border-amber-200
+    bg-amber-50
+    p-5
+  ">
+
+    <div className="
+      flex
+      items-center
+      justify-between
+    ">
+
+      <div>
+
+        <p className="
+          text-sm
+          font-semibold
+          text-amber-800
+        ">
+          Low Stock
+        </p>
+
+        <p className="
+          mt-2
+          text-3xl
+          font-bold
+          text-amber-900
+        ">
+          {alertLoading ? '—' : lowStock.length}
+        </p>
+
+        <p className="
+          mt-1
+          text-xs
+          text-amber-700
+        ">
+          Batches need restocking
+        </p>
+
+      </div>
+
+      <AlertTriangle className="
+        h-8
+        w-8
+        text-amber-600
+      " />
+
+    </div>
+
+  </div>
+
+
+  {/* EXPIRING */}
+
+  <div className="
+    rounded-2xl
+    border
+    border-red-200
+    bg-red-50
+    p-5
+  ">
+
+    <div className="
+      flex
+      items-center
+      justify-between
+    ">
+
+      <div>
+
+        <p className="
+          text-sm
+          font-semibold
+          text-red-800
+        ">
+          Expiring Soon
+        </p>
+
+        <p className="
+          mt-2
+          text-3xl
+          font-bold
+          text-red-900
+        ">
+          {alertLoading ? '—' : expiring.length}
+        </p>
+
+        <p className="
+          mt-1
+          text-xs
+          text-red-700
+        ">
+          Batches approaching expiry
+        </p>
+
+      </div>
+
+      <CalendarClock className="
+        h-8
+        w-8
+        text-red-600
+      " />
+
+    </div>
+
+  </div>
+
+</div>
 
         {/* TABLE */}
 
@@ -325,7 +480,199 @@ export default function Inventory() {
             </p>
 
           </div>
+<div className="
+  mt-8
+  overflow-hidden
+  rounded-2xl
+  border
+  border-slate-200
+  bg-white
+  shadow-sm
+">
 
+  <div className="
+    border-b
+    border-slate-200
+    px-6
+    py-4
+  ">
+
+    <h2 className="
+      font-bold
+      text-slate-900
+    ">
+      Stock History
+    </h2>
+
+    <p className="
+      mt-1
+      text-xs
+      text-slate-500
+    ">
+      Recent inventory movements
+    </p>
+
+  </div>
+
+
+  {historyLoading ? (
+
+    <div className="
+      p-8
+      text-center
+      text-sm
+      text-slate-500
+    ">
+      Loading stock history...
+    </div>
+
+  ) : transactions.length === 0 ? (
+
+    <div className="
+      p-8
+      text-center
+      text-sm
+      text-slate-500
+    ">
+      No stock transactions found.
+    </div>
+
+  ) : (
+
+    <div className="overflow-x-auto">
+
+      <table className="
+        min-w-full
+        text-sm
+      ">
+
+        <thead className="
+          border-b
+          border-slate-200
+          bg-slate-50
+        ">
+
+          <tr>
+
+            <th className="px-6 py-3 text-left font-semibold text-slate-600">
+              Product
+            </th>
+
+            <th className="px-6 py-3 text-left font-semibold text-slate-600">
+              Batch
+            </th>
+
+            <th className="px-6 py-3 text-left font-semibold text-slate-600">
+              Type
+            </th>
+
+            <th className="px-6 py-3 text-right font-semibold text-slate-600">
+              Quantity
+            </th>
+
+            <th className="px-6 py-3 text-left font-semibold text-slate-600">
+              Reference
+            </th>
+
+            <th className="px-6 py-3 text-left font-semibold text-slate-600">
+              Date
+            </th>
+
+          </tr>
+
+        </thead>
+
+
+        <tbody className="
+          divide-y
+          divide-slate-100
+        ">
+
+          {transactions.map((transaction) => (
+
+            <tr
+              key={transaction.id}
+              className="hover:bg-slate-50"
+            >
+
+              <td className="
+                px-6
+                py-4
+                font-semibold
+                text-slate-900
+              ">
+                {transaction.product_name || '-'}
+              </td>
+
+              <td className="
+                px-6
+                py-4
+                text-slate-600
+              ">
+                {transaction.batch_number || '-'}
+              </td>
+
+              <td className="px-6 py-4">
+
+                <TransactionType
+                  type={transaction.transaction_type}
+                />
+
+              </td>
+
+              <td className="
+                px-6
+                py-4
+                text-right
+                font-semibold
+              ">
+
+                <span
+                  className={
+                    transaction.quantity >= 0
+                      ? 'text-emerald-600'
+                      : 'text-red-600'
+                  }
+                >
+                  {transaction.quantity >= 0 ? '+' : ''}
+                  {transaction.quantity}
+                </span>
+
+              </td>
+
+              <td className="
+                px-6
+                py-4
+                text-slate-500
+              ">
+                {transaction.reference || '-'}
+              </td>
+
+              <td className="
+                px-6
+                py-4
+                text-slate-500
+              ">
+                {transaction.created_at
+                  ? new Date(
+                      transaction.created_at
+                    ).toLocaleString()
+                  : '-'}
+              </td>
+
+            </tr>
+
+          ))}
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  )}
+
+</div>
 
           {loading ? (
 
@@ -547,5 +894,43 @@ export default function Inventory() {
       </main>
 
     </div>
+  )
+}
+
+function TransactionType({ type }) {
+  const labels = {
+    purchase: 'Purchase',
+    sale: 'Sale',
+    sale_return: 'Sale Return',
+    purchase_return: 'Purchase Return',
+    adjustment: 'Adjustment',
+    expired: 'Expired',
+    damaged: 'Damaged',
+  }
+
+  const styles = {
+    purchase: 'bg-emerald-50 text-emerald-700',
+    sale: 'bg-blue-50 text-blue-700',
+    sale_return: 'bg-violet-50 text-violet-700',
+    purchase_return: 'bg-orange-50 text-orange-700',
+    adjustment: 'bg-amber-50 text-amber-700',
+    expired: 'bg-red-50 text-red-700',
+    damaged: 'bg-red-50 text-red-700',
+  }
+
+  return (
+    <span
+      className={`
+        inline-flex
+        rounded-full
+        px-3
+        py-1
+        text-xs
+        font-semibold
+        ${styles[type] || 'bg-slate-50 text-slate-700'}
+      `}
+    >
+      {labels[type] || type}
+    </span>
   )
 }

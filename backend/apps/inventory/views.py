@@ -4,7 +4,7 @@ from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-
+from datetime import timedelta
 from .models import ProductBatch, StockTransaction
 from .serializers import (
     ProductBatchSerializer,
@@ -175,24 +175,29 @@ class InventoryViewSet(viewsets.ModelViewSet):
     # ---------------------------------------------------------
     # EXPIRING PRODUCTS
     # ---------------------------------------------------------
+@action(
+    detail=False,
+    methods=["get"],
+    url_path="expiring",
+)
+def expiring(self, request):
+    today = timezone.now().date()
+    expiry_limit = today + timedelta(days=90)
 
-    @action(
-        detail=False,
-        methods=["get"],
-        url_path="expiring",
+    batches = self.get_queryset().filter(
+        expiry_date__isnull=False,
+        expiry_date__gte=today,
+        expiry_date__lte=expiry_limit,
+        quantity__gt=0,
+        is_active=True,
+    ).order_by("expiry_date")
+
+    serializer = self.get_serializer(
+        batches,
+        many=True,
     )
-    def expiring(self, request):
-        today = timezone.now().date()
 
-        batches = self.get_queryset().filter(
-            expiry_date__isnull=False,
-            expiry_date__gte=today,
-            is_active=True,
-        ).order_by("expiry_date")
-
-        serializer = self.get_serializer(batches, many=True)
-
-        return Response(serializer.data)
+    return Response(serializer.data)
 
     # ---------------------------------------------------------
     # STOCK HISTORY
