@@ -2281,7 +2281,7 @@ Error generating stack: `+a.message+`
                             px-6\r
                             py-4\r
                             text-right\r
-                          `,children:s.jsxs("button",{type:"button",onClick:()=>x1(`/admin/products/${p.id}/edit`),className:`\r
+                          `,children:s.jsxs("button",{type:"button",onClick:()=>x1(`/admin/products/product/${p.id}/edit`),className:`\r
     inline-flex\r
     items-center\r
     gap-2\r
@@ -2383,7 +2383,7 @@ Error generating stack: `+a.message+`
         `,children:[s.jsx("p",{className:`\r
             text-xs\r
             text-slate-400\r
-          `,children:"Low stock threshold: 10 units"}),s.jsxs("a",{href:"http://127.0.0.1:8000/admin/products/",target:"_blank",rel:"noopener noreferrer",className:`\r
+          `,children:"Low stock threshold: 10 units"}),s.jsxs("a",{href:"https://ganga-medicals.onrender.com/admin/products/product",target:"_blank",rel:"noopener noreferrer",className:`\r
               inline-flex\r
               items-center\r
               gap-2\r

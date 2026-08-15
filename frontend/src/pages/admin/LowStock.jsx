@@ -844,7 +844,7 @@ const getAdminProductUrl = (id) => {
 
                            <button
   type="button"
-  onClick={() => navigate(`/admin/products/${item.id}/edit`)}
+  onClick={() => navigate(`/admin/products/product/${item.id}/edit`)}
   className="
     inline-flex
     items-center
@@ -1103,7 +1103,7 @@ const getAdminProductUrl = (id) => {
           </p>
 
           <a
-            href="http://127.0.0.1:8000/admin/products/product"
+            href= {`${import.meta.env.VITE_DJANGO_ADMIN_URL}/admin/products/product`}
             target="_blank"
             rel="noopener noreferrer"
             className="
