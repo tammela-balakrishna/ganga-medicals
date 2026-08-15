@@ -1103,7 +1103,7 @@ const getAdminProductUrl = (id) => {
           </p>
 
           <a
-            href="http://127.0.0.1:8000/admin/products/"
+            href="http://127.0.0.1:8000/admin/products/product"
             target="_blank"
             rel="noopener noreferrer"
             className="
