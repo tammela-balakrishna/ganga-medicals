@@ -95,6 +95,7 @@ export default function LowStock() {
    * Change VITE_DJANGO_ADMIN_URL in .env
    */
 
+
 const getAdminProductUrl = (id) => {
   const adminUrl =
     import.meta.env.VITE_DJANGO_ADMIN_URL ||
@@ -1104,7 +1105,7 @@ const getAdminProductUrl = (id) => {
           </p>
 
           <a
-            href={`${import.meta.env.VITE_DJANGO_ADMIN_URL || "https://ganga-medicals.onrender.com"}/admin/products/product`}
+             href={`${import.meta.env.VITE_DJANGO_ADMIN_URL || "https://ganga-medicals.onrender.com"}/admin/products/product`}
             target="_blank"
             rel="noopener noreferrer"
             className="
