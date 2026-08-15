@@ -1033,34 +1033,31 @@ export default function LowStock() {
                           </div>
 
 
-                          <a
-                            href={getAdminProductUrl(item.id)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="
-                              inline-flex
-                              items-center
-                              gap-2
-                              rounded-xl
-                              bg-emerald-600
-                              px-4
-                              py-2.5
-                              text-xs
-                              font-semibold
-                              text-white
-                              shadow-sm
-                              transition
-                              hover:bg-emerald-700
-                            "
-                          >
+<button
+  type="button"
+  onClick={() => navigate(`/admin/products/${item.id}/edit`)}
+  className="
+    inline-flex
+    items-center
+    gap-2
+    rounded-xl
+    bg-emerald-600
+    px-4
+    py-2.5
+    text-xs
+    font-semibold
+    text-white
+    shadow-sm
+    transition
+    hover:bg-emerald-700
+    hover:shadow-md
+  "
+>
+  Manage Product
 
-                            Manage
+  <ArrowRight className="h-3.5 w-3.5" />
+</button>
 
-                            <ArrowRight
-                              className="h-3.5 w-3.5"
-                            />
-
-                          </a>
 
                         </div>
 
