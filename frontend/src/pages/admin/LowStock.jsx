@@ -1,3 +1,4 @@
+import { Link, useNavigate } from 'react-router-dom'
 import React, { useEffect, useState } from 'react'
 import {
   ArrowLeft,
@@ -11,7 +12,7 @@ import {
 } from 'lucide-react'
 
 import { lowStockProducts } from '../../services/api'
-
+const navigate = useNavigate()
 
 export default function LowStock() {
   const [items, setItems] = useState([])
@@ -94,13 +95,20 @@ export default function LowStock() {
    * Change VITE_DJANGO_ADMIN_URL in .env
    */
 
-  const getAdminProductUrl = (id) => {
-    const adminUrl =
-      import.meta.env.VITE_DJANGO_ADMIN_URL ||
-      'http://127.0.0.1:8000'
-
-    return `${adminUrl}/admin/products/${id}/change/`
-  }
+<button
+  type="button"
+  onClick={() => navigate(`/admin/products/${id}/edit`)}
+  className="
+    rounded-lg
+    border border-slate-200
+    px-3 py-1.5
+    text-xs font-medium
+    text-slate-700
+    hover:bg-slate-100
+  "
+>
+  Manage
+</button>
 
 
   return (
