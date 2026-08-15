@@ -26,7 +26,31 @@ const [historyLoading, setHistoryLoading] = useState(false)
 const [lowStock, setLowStock] = useState([])
 const [expiring, setExpiring] = useState([])
 const [alertLoading, setAlertLoading] = useState(false)
-const loadInventoryAlerts = async () => {
+const loadInventory = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+
+      const response = await fetchInventory()
+
+      setBatches(
+        response.data?.results ||
+        response.data ||
+        []
+      )
+    } catch (err) {
+      console.error('Inventory loading failed:', err)
+
+      setError(
+        err.response?.data?.detail ||
+        'Failed to load inventory.'
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const loadInventoryAlerts = async () => {
   try {
     setAlertLoading(true)
 
