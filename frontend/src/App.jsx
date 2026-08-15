@@ -110,15 +110,14 @@ export default function App() {
               </ProtectedRoute>
             }
           />
-
-          <Route
-            path="/admin/products/:id/edit"
-            element={
-              <ProtectedRoute adminOnly>
-                <ProductForm />
-              </ProtectedRoute>
-            }
-          />
+<Route
+  path="/admin/products/:id/edit"
+  element={
+    <ProtectedRoute adminOnly>
+      <ProductForm />
+    </ProtectedRoute>
+  }
+/>
           <Route
   path="/admin/inventory"
   element={<Inventory />}
