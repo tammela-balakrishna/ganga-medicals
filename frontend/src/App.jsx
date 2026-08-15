@@ -20,7 +20,7 @@ import ProductDetail from './pages/products/ProductDetail'
 import Profile from './pages/Profile'
 import CartPage from './pages/Cart'
 import Checkout from './pages/checkout/Checkout'
-import Inventory from './admin/Inventory'
+import Inventory from './pages/admin/Inventory'
 
 export default function App() {
   return (
