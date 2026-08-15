@@ -65,6 +65,7 @@ INSTALLED_APPS = [
     "apps.payments",
     "apps.common",
     "apps.reports",
+    "apps.inventory",
 ]
 
 
