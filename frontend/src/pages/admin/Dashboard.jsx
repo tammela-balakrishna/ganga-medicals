@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   Activity,
   TrendingUp,
+   Boxes,
 } from 'lucide-react'
 
 import { getReports } from '../../services/api'
