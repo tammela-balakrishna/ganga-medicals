@@ -95,20 +95,7 @@ export default function LowStock() {
    * Change VITE_DJANGO_ADMIN_URL in .env
    */
 
-<button
-  type="button"
-  onClick={() => navigate(`/admin/products/${id}/edit`)}
-  className="
-    rounded-lg
-    border border-slate-200
-    px-3 py-1.5
-    text-xs font-medium
-    text-slate-700
-    hover:bg-slate-100
-  "
->
-  Manage
-</button>
+
 
 
   return (
@@ -849,35 +836,32 @@ export default function LowStock() {
                             text-right
                           ">
 
-                            <a
-                              href={getAdminProductUrl(item.id)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="
-                                inline-flex
-                                items-center
-                                gap-2
-                                rounded-xl
-                                bg-emerald-600
-                                px-4
-                                py-2.5
-                                text-xs
-                                font-semibold
-                                text-white
-                                shadow-sm
-                                transition
-                                hover:bg-emerald-700
-                                hover:shadow-md
-                              "
-                            >
+                           <button
+  type="button"
+  onClick={() => navigate(`/admin/products/${item.id}/edit`)}
+  className="
+    inline-flex
+    items-center
+    gap-2
+    rounded-xl
+    bg-emerald-600
+    px-4
+    py-2.5
+    text-xs
+    font-semibold
+    text-white
+    shadow-sm
+    transition
+    hover:bg-emerald-700
+    hover:shadow-md
+"
+>
+  Manage Product
 
-                              Manage Product
+  <ArrowRight className="h-3.5 w-3.5" />
+</button>
 
-                              <ArrowRight
-                                className="h-3.5 w-3.5"
-                              />
-
-                            </a>
+                         
 
                           </td>
 
