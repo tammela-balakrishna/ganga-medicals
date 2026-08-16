@@ -12,6 +12,7 @@ import {
   Activity,
   TrendingUp,
    Boxes,
+   receipt,
 } from 'lucide-react'
 
 import { getReports } from '../../services/api'
@@ -215,7 +216,13 @@ export default function Dashboard() {
   description="Manage batches, stock and inventory"
   iconClass="bg-blue-50 text-blue-600"
 />
-
+ <QuickAction
+  to="/admin/billing"
+  icon={<Receipt className="h-5 w-5" />}
+  title="Billing"
+  description="Create bills and manage sales"
+  iconClass="bg-blue-50 text-blue-600"
+/>
           <QuickAction
             to="/admin/products/low_stock"
             icon={<AlertTriangle className="h-5 w-5" />}

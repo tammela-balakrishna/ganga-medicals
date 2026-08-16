@@ -589,35 +589,48 @@ export function expiringSoonProducts(
     }
   )
 }
+// =====================================================
+// PRODUCT BATCHES
+// =====================================================
 
+export function fetchProductBatches(productId) {
+  return api.get("inventory/", {
+    params: {
+      product: productId,
+      is_active: true,
+    },
+  })
+}
 
 // =====================================================
 // ORDERS
 // =====================================================
 
-export function createOrder(
-  data
-) {
+// =====================================================
+// BILLING / ORDERS
+// =====================================================
 
-  return api.post(
-    'orders/',
-    data
-  )
+export function createOrder(data) {
+  return api.post("orders/", data)
 }
 
-
-export function listOrders(
-  params
-) {
-
-  return api.get(
-    'orders/',
-    {
-      params,
-    }
-  )
+export function listOrders(params = {}) {
+  return api.get("orders/", {
+    params,
+  })
 }
 
+export function fetchOrder(id) {
+  return api.get(`orders/${id}/`)
+}
+
+export function updateOrder(id, data) {
+  return api.patch(`orders/${id}/`, data)
+}
+
+export function markOrderDelivered(id) {
+  return api.post(`orders/${id}/mark_delivered/`)
+}
 
 // =====================================================
 // PAYMENTS

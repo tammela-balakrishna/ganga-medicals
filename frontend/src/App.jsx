@@ -22,6 +22,10 @@ import Profile from './pages/Profile'
 import CartPage from './pages/Cart'
 import Checkout from './pages/checkout/Checkout'
 
+import Billing from "./pages/admin/Billing"
+import NewBill from "./pages/admin/NewBill"
+import BillDetails from "./pages/admin/BillDetails"
+import SalesHistory from "./pages/admin/SalesHistory"
 
 export default function App() {
   return (
@@ -122,7 +126,41 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+  path="/admin/billing"
+  element={
+    <ProtectedRoute adminOnly>
+      <Billing />
+    </ProtectedRoute>
+  }
+/>
 
+<Route
+  path="/admin/billing/new"
+  element={
+    <ProtectedRoute adminOnly>
+      <NewBill />
+    </ProtectedRoute>
+  }
+/>
+
+<Route
+  path="/admin/billing/:id"
+  element={
+    <ProtectedRoute adminOnly>
+      <BillDetails />
+    </ProtectedRoute>
+  }
+/>
+
+<Route
+  path="/admin/billing/history"
+  element={
+    <ProtectedRoute adminOnly>
+      <SalesHistory />
+    </ProtectedRoute>
+  }
+/>
 
           {/* =====================================================
               ADMIN PRODUCTS
