@@ -1,10 +1,13 @@
+from datetime import timedelta
+
 from django.db import models, transaction
 from django.utils import timezone
+
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from datetime import timedelta
+
 from .models import ProductBatch, StockTransaction
 from .serializers import (
     ProductBatchSerializer,
@@ -13,13 +16,20 @@ from .serializers import (
 
 
 class InventoryViewSet(viewsets.ModelViewSet):
-    queryset = ProductBatch.objects.select_related("product").all()
-    serializer_class = ProductBatchSerializer
-    permission_classes = [IsAuthenticated]
 
-    # ---------------------------------------------------------
+    queryset = ProductBatch.objects.select_related(
+        "product"
+    ).all()
+
+    serializer_class = ProductBatchSerializer
+
+    permission_classes = [
+        IsAuthenticated
+    ]
+
+    # =========================================================
     # STOCK IN
-    # ---------------------------------------------------------
+    # =========================================================
 
     @action(
         detail=False,
@@ -28,6 +38,7 @@ class InventoryViewSet(viewsets.ModelViewSet):
     )
     @transaction.atomic
     def stock_in(self, request):
+
         batch_id = request.data.get("batch")
         quantity = request.data.get("quantity")
         reference = request.data.get("reference")
@@ -39,7 +50,7 @@ class InventoryViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        if not quantity:
+        if quantity is None:
             return Response(
                 {"detail": "Quantity is required."},
                 status=status.HTTP_400_BAD_REQUEST,
@@ -60,8 +71,10 @@ class InventoryViewSet(viewsets.ModelViewSet):
             )
 
         try:
-            batch = ProductBatch.objects.select_for_update().get(
-                pk=batch_id
+            batch = (
+                ProductBatch.objects
+                .select_for_update()
+                .get(pk=batch_id)
             )
         except ProductBatch.DoesNotExist:
             return Response(
@@ -70,7 +83,13 @@ class InventoryViewSet(viewsets.ModelViewSet):
             )
 
         batch.quantity += quantity
-        batch.save(update_fields=["quantity", "updated_at"])
+
+        batch.save(
+            update_fields=[
+                "quantity",
+                "updated_at",
+            ]
+        )
 
         StockTransaction.objects.create(
             batch=batch,
@@ -85,9 +104,9 @@ class InventoryViewSet(viewsets.ModelViewSet):
             status=status.HTTP_200_OK,
         )
 
-    # ---------------------------------------------------------
+    # =========================================================
     # STOCK ADJUSTMENT
-    # ---------------------------------------------------------
+    # =========================================================
 
     @action(
         detail=False,
@@ -96,6 +115,7 @@ class InventoryViewSet(viewsets.ModelViewSet):
     )
     @transaction.atomic
     def adjust_stock(self, request):
+
         batch_id = request.data.get("batch")
         quantity = request.data.get("quantity")
         note = request.data.get("note")
@@ -121,8 +141,10 @@ class InventoryViewSet(viewsets.ModelViewSet):
             )
 
         try:
-            batch = ProductBatch.objects.select_for_update().get(
-                pk=batch_id
+            batch = (
+                ProductBatch.objects
+                .select_for_update()
+                .get(pk=batch_id)
             )
         except ProductBatch.DoesNotExist:
             return Response(
@@ -139,7 +161,13 @@ class InventoryViewSet(viewsets.ModelViewSet):
             )
 
         batch.quantity = new_quantity
-        batch.save(update_fields=["quantity", "updated_at"])
+
+        batch.save(
+            update_fields=[
+                "quantity",
+                "updated_at",
+            ]
+        )
 
         StockTransaction.objects.create(
             batch=batch,
@@ -153,9 +181,9 @@ class InventoryViewSet(viewsets.ModelViewSet):
             status=status.HTTP_200_OK,
         )
 
-    # ---------------------------------------------------------
+    # =========================================================
     # LOW STOCK
-    # ---------------------------------------------------------
+    # =========================================================
 
     @action(
         detail=False,
@@ -163,19 +191,25 @@ class InventoryViewSet(viewsets.ModelViewSet):
         url_path="low-stock",
     )
     def low_stock(self, request):
+
         batches = self.get_queryset().filter(
-            quantity__lte=models.F("low_stock_threshold"),
+            quantity__lte=models.F(
+                "low_stock_threshold"
+            ),
             is_active=True,
         )
 
-        serializer = self.get_serializer(batches, many=True)
+        serializer = self.get_serializer(
+            batches,
+            many=True,
+        )
 
         return Response(serializer.data)
 
-    # ---------------------------------------------------------
+    # =========================================================
     # EXPIRING PRODUCTS
-    # ---------------------------------------------------------
-    
+    # =========================================================
+
     @action(
         detail=False,
         methods=["get"],
@@ -187,13 +221,17 @@ class InventoryViewSet(viewsets.ModelViewSet):
 
         expiry_limit = today + timedelta(days=90)
 
-        batches = self.get_queryset().filter(
-            expiry_date__isnull=False,
-            expiry_date__gte=today,
-            expiry_date__lte=expiry_limit,
-            quantity__gt=0,
-            is_active=True,
-        ).order_by("expiry_date")
+        batches = (
+            self.get_queryset()
+            .filter(
+                expiry_date__isnull=False,
+                expiry_date__gte=today,
+                expiry_date__lte=expiry_limit,
+                quantity__gt=0,
+                is_active=True,
+            )
+            .order_by("expiry_date")
+        )
 
         serializer = self.get_serializer(
             batches,
@@ -201,25 +239,10 @@ class InventoryViewSet(viewsets.ModelViewSet):
         )
 
         return Response(serializer.data)
-        today = timezone.now().date()
-        expiry_limit = today + timedelta(days=90)
 
-        batches = self.get_queryset().filter(
-        expiry_date__isnull=False,
-        expiry_date__gte=today,
-        expiry_date__lte=expiry_limit,
-        quantity__gt=0,
-        is_active=True,).order_by("expiry_date")
-
-        serializer = self.get_serializer(
-        batches,
-        many=True,)
-
-        return Response(serializer.data)
-
-    # ---------------------------------------------------------
+    # =========================================================
     # STOCK HISTORY
-    # ---------------------------------------------------------
+    # =========================================================
 
     @action(
         detail=False,
@@ -227,10 +250,15 @@ class InventoryViewSet(viewsets.ModelViewSet):
         url_path="stock-history",
     )
     def stock_history(self, request):
-        transactions = StockTransaction.objects.select_related(
-            "batch",
-            "batch__product",
-        ).order_by("-created_at")
+
+        transactions = (
+            StockTransaction.objects
+            .select_related(
+                "batch",
+                "batch__product",
+            )
+            .order_by("-created_at")
+        )
 
         serializer = StockTransactionSerializer(
             transactions,
