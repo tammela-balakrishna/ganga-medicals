@@ -12,7 +12,7 @@ import {
   Activity,
   TrendingUp,
    Boxes,
-   receipt,
+   Receipt,
 } from 'lucide-react'
 
 import { getReports } from '../../services/api'
