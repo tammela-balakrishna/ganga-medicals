@@ -2,7 +2,6 @@ from django.db import models
 from apps.common.models import TimeStampedModel
 from apps.products.models import Product
 
-
 class ProductBatch(TimeStampedModel):
     product = models.ForeignKey(
         Product,
@@ -54,8 +53,40 @@ class ProductBatch(TimeStampedModel):
     def is_low_stock(self):
         return self.quantity <= self.low_stock_threshold
 
-
 class StockTransaction(TimeStampedModel):
+    TRANSACTION_TYPES = (
+        ("purchase", "Purchase"),
+        ("sale", "Sale"),
+        ("sale_return", "Sale Return"),
+        ("purchase_return", "Purchase Return"),
+        ("adjustment", "Adjustment"),
+        ("expired", "Expired"),
+        ("damaged", "Damaged"),
+    )
+
+    batch = models.ForeignKey(
+        ProductBatch,
+        on_delete=models.CASCADE,
+        related_name="stock_transactions",
+    )
+
+    transaction_type = models.CharField(
+        max_length=30,
+        choices=TRANSACTION_TYPES,
+    )
+
+    quantity = models.IntegerField()
+
+    reference = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+    )
+
+    note = models.TextField(
+        blank=True,
+        null=True,
+    )
     TRANSACTION_TYPES = (
         ("purchase", "Purchase"),
         ("sale", "Sale"),

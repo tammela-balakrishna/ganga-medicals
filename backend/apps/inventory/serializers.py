@@ -1,9 +1,11 @@
+from django.db import transaction
 from rest_framework import serializers
-from django.db import models, transaction
+
 from .models import ProductBatch, StockTransaction
 
 
 class ProductBatchSerializer(serializers.ModelSerializer):
+
     product_name = serializers.CharField(
         source="product.name",
         read_only=True,
@@ -15,6 +17,7 @@ class ProductBatchSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ProductBatch
+
         fields = [
             "id",
             "product",
@@ -43,6 +46,7 @@ class ProductBatchSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated_data):
+
         quantity = validated_data.get("quantity", 0)
 
         batch = ProductBatch.objects.create(
@@ -59,44 +63,9 @@ class ProductBatchSerializer(serializers.ModelSerializer):
 
         return batch
 
-    product_name = serializers.CharField(
-        source="product.name",
-        read_only=True,
-    )
-
-    is_low_stock = serializers.BooleanField(
-        read_only=True,
-    )
-
-    class Meta:
-        model = ProductBatch
-        fields = [
-            "id",
-            "product",
-            "product_name",
-            "batch_number",
-            "manufacturing_date",
-            "expiry_date",
-            "purchase_price",
-            "mrp",
-            "selling_price",
-            "quantity",
-            "low_stock_threshold",
-            "is_low_stock",
-            "is_active",
-            "created_at",
-            "updated_at",
-        ]
-        read_only_fields = [
-            "id",
-            "product_name",
-            "is_low_stock",
-            "created_at",
-            "updated_at",
-        ]
-
 
 class StockTransactionSerializer(serializers.ModelSerializer):
+
     product_name = serializers.CharField(
         source="batch.product.name",
         read_only=True,
@@ -109,6 +78,7 @@ class StockTransactionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = StockTransaction
+
         fields = [
             "id",
             "batch",
@@ -121,6 +91,7 @@ class StockTransactionSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
         read_only_fields = [
             "id",
             "product_name",
