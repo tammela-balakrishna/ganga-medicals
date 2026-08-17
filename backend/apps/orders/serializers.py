@@ -1,28 +1,64 @@
+from rest_framework import serializers
+from django.db import transaction
+
+from .models import Order, OrderItem
+from apps.products.models import Product
+from apps.products.serializers import ProductSerializer
+
+
+class OrderItemSerializer(serializers.ModelSerializer):
+
+    product = ProductSerializer(read_only=True)
+
+    product_id = serializers.PrimaryKeyRelatedField(
+        queryset=Product.objects.all(),
+        source="product",
+        write_only=True,
+    )
+
+    class Meta:
+        model = OrderItem
+        fields = (
+            "id",
+            "product",
+            "product_id",
+            "quantity",
+            "unit_price",
+        )
+
+    def to_internal_value(self, data):
+
+        normalized_data = dict(data)
+
+        if (
+            "product_id" not in normalized_data
+            and "product" in normalized_data
+        ):
+            normalized_data["product_id"] = normalized_data["product"]
+
+        if (
+            "quantity" not in normalized_data
+            and "qty" in normalized_data
+        ):
+            normalized_data["quantity"] = normalized_data["qty"]
+
+        return super().to_internal_value(normalized_data)
+
+
 class OrderSerializer(serializers.ModelSerializer):
 
     items = OrderItemSerializer(many=True)
 
     class Meta:
         model = Order
-
         fields = (
             "id",
             "customer_name",
             "customer_phone",
             "status",
-            "payment_method",
-            "subtotal",
-            "discount",
             "total_amount",
             "items",
             "prescription",
-        )
-
-        read_only_fields = (
-            "id",
-            "status",
-            "subtotal",
-            "total_amount",
         )
 
     def validate_items(self, value):
@@ -43,7 +79,7 @@ class OrderSerializer(serializers.ModelSerializer):
 
         if (
             request
-            and request.user
+            and getattr(request, "user", None)
             and request.user.is_authenticated
         ):
             validated_data["created_by"] = request.user
@@ -52,90 +88,47 @@ class OrderSerializer(serializers.ModelSerializer):
             **validated_data
         )
 
-        subtotal = 0
+        total = 0
 
         for item in items_data:
 
             product = item["product"]
-            batch = item["batch"]
-            quantity = item["quantity"]
+            qty = item["quantity"]
 
-            batch = (
-                ProductBatch.objects
-                .select_for_update()
-                .select_related("product")
-                .get(pk=batch.pk)
+            if qty <= 0:
+                raise serializers.ValidationError(
+                    f"Quantity must be greater than zero for {product.name}"
+                )
+
+            if product.stock < qty:
+                raise serializers.ValidationError(
+                    f"Insufficient stock for {product.name}"
+                )
+
+            product.stock -= qty
+
+            product.save(
+                update_fields=["stock"]
             )
-
-            if batch.product_id != product.id:
-                raise serializers.ValidationError(
-                    "Batch does not belong to product."
-                )
-
-            if not batch.is_active:
-                raise serializers.ValidationError(
-                    f"Batch {batch.batch_number} is inactive."
-                )
-
-            if batch.quantity < quantity:
-                raise serializers.ValidationError(
-                    f"Insufficient stock in batch "
-                    f"{batch.batch_number}."
-                )
 
             unit_price = (
                 item.get("unit_price")
-                or batch.selling_price
-            )
-
-            batch.quantity -= quantity
-
-            batch.save(
-                update_fields=[
-                    "quantity",
-                    "updated_at",
-                ]
+                or product.price
             )
 
             OrderItem.objects.create(
                 order=order,
                 product=product,
-                batch=batch,
-                quantity=quantity,
+                quantity=qty,
                 unit_price=unit_price,
             )
 
-            StockTransaction.objects.create(
-                batch=batch,
-                transaction_type="sale",
-                quantity=-quantity,
-                reference=f"ORDER-{order.id}",
-                note="Stock deducted from billing",
-            )
+            total += unit_price * qty
 
-            subtotal += unit_price * quantity
-
-        discount = validated_data.get(
-            "discount",
-            0,
-        ) or 0
-
-        total = subtotal - discount
-
-        if total < 0:
-            raise serializers.ValidationError(
-                "Discount cannot exceed subtotal."
-            )
-
-        order.subtotal = subtotal
         order.total_amount = total
 
         order.save(
-            update_fields=[
-                "subtotal",
-                "total_amount",
-                "updated_at",
-            ]
+            update_fields=["total_amount"]
         )
 
         return order
