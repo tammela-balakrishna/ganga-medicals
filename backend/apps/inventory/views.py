@@ -243,6 +243,9 @@ class InventoryViewSet(viewsets.ModelViewSet):
     # =========================================================
     # STOCK HISTORY
     # =========================================================
+    # =========================================================
+    # STOCK HISTORY
+    # =========================================================
 
     @action(
         detail=False,
@@ -250,6 +253,22 @@ class InventoryViewSet(viewsets.ModelViewSet):
         url_path="stock-history",
     )
     def stock_history(self, request):
+
+        transactions = (
+            StockTransaction.objects
+            .select_related(
+                "batch",
+                "batch__product",
+            )
+            .order_by("-created_at")
+        )
+
+        serializer = StockTransactionSerializer(
+            transactions,
+            many=True,
+        )
+
+        return Response(serializer.data)
 
         transactions = (
             StockTransaction.objects
