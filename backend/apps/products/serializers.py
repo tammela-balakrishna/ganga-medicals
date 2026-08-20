@@ -4,11 +4,11 @@ from .models import Product
 
 class ProductSerializer(serializers.ModelSerializer):
     category = serializers.ChoiceField(
-        choices=Product.CATEGORY_CHOICES,
+        choices=Product.Category.choices,
         required=False,
-        default='human',
+        default=Product.Category.HUMAN,
     )
 
     class Meta:
         model = Product
-        fields = '__all__'
+        fields = "__all__"
