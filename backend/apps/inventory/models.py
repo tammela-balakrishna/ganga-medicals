@@ -1,4 +1,8 @@
+```python
+from django.core.validators import MinValueValidator
 from django.db import models
+from django.utils import timezone
+
 from apps.common.models import TimeStampedModel
 from apps.products.models import Product
 
@@ -6,7 +10,7 @@ from apps.products.models import Product
 class ProductBatch(TimeStampedModel):
     product = models.ForeignKey(
         Product,
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name="batches",
     )
 
@@ -27,16 +31,25 @@ class ProductBatch(TimeStampedModel):
     purchase_price = models.DecimalField(
         max_digits=10,
         decimal_places=2,
+        validators=[
+            MinValueValidator(0),
+        ],
     )
 
     mrp = models.DecimalField(
         max_digits=10,
         decimal_places=2,
+        validators=[
+            MinValueValidator(0),
+        ],
     )
 
     selling_price = models.DecimalField(
         max_digits=10,
         decimal_places=2,
+        validators=[
+            MinValueValidator(0),
+        ],
     )
 
     quantity = models.PositiveIntegerField(
@@ -53,10 +66,42 @@ class ProductBatch(TimeStampedModel):
 
     class Meta:
         ordering = ["expiry_date", "batch_number"]
+
         constraints = [
             models.UniqueConstraint(
                 fields=["product", "batch_number"],
                 name="unique_product_batch",
+            ),
+
+            models.CheckConstraint(
+                condition=models.Q(selling_price__lte=models.F("mrp")),
+                name="selling_price_lte_mrp",
+            ),
+
+            models.CheckConstraint(
+                condition=models.Q(mrp__gte=0),
+                name="mrp_non_negative",
+            ),
+
+            models.CheckConstraint(
+                condition=models.Q(purchase_price__gte=0),
+                name="purchase_price_non_negative",
+            ),
+
+            models.CheckConstraint(
+                condition=models.Q(selling_price__gte=0),
+                name="selling_price_non_negative",
+            ),
+        ]
+
+        indexes = [
+            models.Index(
+                fields=["product", "is_active"],
+                name="batch_product_active_idx",
+            ),
+            models.Index(
+                fields=["expiry_date"],
+                name="batch_expiry_idx",
             ),
         ]
 
@@ -66,6 +111,21 @@ class ProductBatch(TimeStampedModel):
     @property
     def is_low_stock(self):
         return self.quantity <= self.low_stock_threshold
+
+    @property
+    def is_expired(self):
+        if self.expiry_date is None:
+            return False
+
+        return self.expiry_date < timezone.localdate()
+
+    @property
+    def is_available(self):
+        return (
+            self.is_active
+            and self.quantity > 0
+            and not self.is_expired
+        )
 
 
 class StockTransaction(TimeStampedModel):
@@ -90,18 +150,30 @@ class StockTransaction(TimeStampedModel):
         choices=TransactionType.choices,
     )
 
-    quantity = models.IntegerField()
+    quantity = models.PositiveIntegerField()
 
     reference = models.CharField(
         max_length=100,
         blank=True,
-        null=True,
     )
 
     note = models.TextField(
         blank=True,
-        null=True,
     )
+
+    class Meta:
+        ordering = ["-created_at"]
+
+        indexes = [
+            models.Index(
+                fields=["batch", "transaction_type"],
+                name="stock_batch_type_idx",
+            ),
+            models.Index(
+                fields=["created_at"],
+                name="stock_created_idx",
+            ),
+        ]
 
     def __str__(self):
         return (
@@ -109,3 +181,4 @@ class StockTransaction(TimeStampedModel):
             f"{self.transaction_type} - "
             f"{self.quantity}"
         )
+```
