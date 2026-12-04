@@ -1,5 +1,5 @@
 import React from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 
 import Login from './pages/auth/Login'
 import Register from './pages/auth/Register'
@@ -13,6 +13,7 @@ import LowStock from './pages/admin/LowStock'
 import ExpiringSoon from './pages/admin/ExpiringSoon'
 import Inventory from './pages/admin/Inventory'
 
+import { useAuth } from './contexts/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import Header from './components/Header'
 
@@ -27,14 +28,36 @@ import NewBill from "./pages/admin/NewBill"
 import BillDetails from "./pages/admin/BillDetails"
 import SalesHistory from "./pages/admin/SalesHistory"
 
+const adminLinks = [
+  ['/admin', 'Overview'],
+  ['/admin/products', 'Products'],
+  ['/admin/inventory', 'Inventory'],
+  ['/admin/products/low_stock', 'Low stock'],
+  ['/admin/products/expiring_soon', 'Expiring soon'],
+  ['/admin/billing', 'Billing'],
+  ['/admin/billing/history', 'Sales history'],
+]
+
 export default function App() {
+  const { pathname } = useLocation()
+  const { isAdmin } = useAuth()
+  const inAdmin = isAdmin && (pathname === '/admin' || pathname.startsWith('/admin/'))
+
   return (
-    <div className="min-h-screen bg-gray-50">
-
+    <div className="app-shell">
       <Header />
-
-      <main className="p-4">
-
+      <div className={inAdmin ? 'app-content admin-layout' : 'app-content'}>
+        {inAdmin && (
+          <aside className="admin-rail">
+            <p>Store administration</p>
+            <nav aria-label="Administration">
+              {adminLinks.map(([to, name]) => (
+                <NavLink key={to} to={to} end>{name}</NavLink>
+              ))}
+            </nav>
+          </aside>
+        )}
+        <div className={inAdmin ? 'admin-content' : undefined}>
         <Routes>
 
           {/* =====================================================
@@ -257,7 +280,14 @@ export default function App() {
 
         </Routes>
 
-      </main>
+        </div>
+      </div>
+      <footer className="site-footer">
+        <div className="site-container">
+          <strong>Ganga Medicals</strong>
+          <Link className="text-button" to="/products">Browse catalog</Link>
+        </div>
+      </footer>
 
     </div>
   )

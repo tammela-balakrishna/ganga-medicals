@@ -7,13 +7,23 @@ class User(AbstractUser):
         ('SUPER_ADMIN', 'Super Admin'),
         ('ADMIN', 'Admin'),
         ('STAFF', 'Staff'),
+        ('CUSTOMER', 'Customer'),
     )
 
     role = models.CharField(
         max_length=20,
         choices=ROLE_CHOICES,
-        default='STAFF',
+        default='CUSTOMER',
     )
+
+    @property
+    def effective_role(self):
+        if self.is_superuser:
+            return 'SUPER_ADMIN'
+        # Older public registrations were saved as STAFF without Django staff status.
+        if self.role == 'STAFF' and not self.is_staff:
+            return 'CUSTOMER'
+        return self.role
 
     def is_admin(self):
         return (

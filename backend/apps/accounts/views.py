@@ -1,6 +1,6 @@
 import logging
-import os
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
@@ -218,40 +218,8 @@ class UserViewSet(viewsets.ModelViewSet):
 
             uid = user.pk
 
-            # ----------------------------------------------------
-            # Production frontend URL
-            # ----------------------------------------------------
-
-            frontend_url = os.environ.get(
-                "FRONTEND_URL",
-                "http://127.0.0.1:5173",
-            ).strip().rstrip("/")
-
-            reset_url = (
-                f"{frontend_url}/reset-password/"
-                f"{uid}/{token}"
-            )
-
-            # ----------------------------------------------------
-            # Email sender
-            # ----------------------------------------------------
-
-            from_email = os.environ.get(
-                "DEFAULT_FROM_EMAIL",
-                "",
-            ).strip()
-
-            if not from_email:
-                from_email = os.environ.get(
-                    "EMAIL_HOST_USER",
-                    "",
-                ).strip()
-
-            if not from_email:
-                raise RuntimeError(
-                    "DEFAULT_FROM_EMAIL or "
-                    "EMAIL_HOST_USER is not configured."
-                )
+            reset_url = f"{settings.FRONTEND_URL}/reset-password/{uid}/{token}"
+            from_email = settings.DEFAULT_FROM_EMAIL or None
 
             # ----------------------------------------------------
             # Email subject

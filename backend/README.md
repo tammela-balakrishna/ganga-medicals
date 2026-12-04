@@ -27,3 +27,15 @@ API endpoints:
 - `GET /api/products/` - products
 - `GET /api/orders/` - orders
 
+
+## Password-reset email
+
+Django sends reset emails for this app. Set `FRONTEND_URL` to the storefront URL
+and `DEFAULT_FROM_EMAIL` to the sender name and address shown in
+`.env.example`. For Gmail SMTP, use the mailbox's Google App Password as
+`EMAIL_HOST_PASSWORD` in your hosting provider's environment settings.
+
+Use SSL on port 465 or STARTTLS on port 587. Enable only one of
+`EMAIL_USE_SSL` and `EMAIL_USE_TLS`. The Render Free web service blocks
+outbound SMTP on both ports. Live password-reset email on this plan requires
+an HTTPS email provider instead of Gmail SMTP.

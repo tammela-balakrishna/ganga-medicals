@@ -350,15 +350,18 @@ EMAIL_PORT = int(
     )
 )
 
-EMAIL_USE_TLS = (
-    os.environ.get(
-        "EMAIL_USE_TLS",
-        "True",
-    )
-    .strip()
-    .lower()
+EMAIL_USE_SSL = (
+    os.environ.get("EMAIL_USE_SSL", str(EMAIL_PORT == 465)).strip().lower()
     == "true"
 )
+EMAIL_USE_TLS = (
+    os.environ.get("EMAIL_USE_TLS", str(not EMAIL_USE_SSL)).strip().lower()
+    == "true"
+)
+EMAIL_TIMEOUT = int(os.environ.get("EMAIL_TIMEOUT", "10"))
+
+if EMAIL_USE_SSL and EMAIL_USE_TLS:
+    raise RuntimeError("Set only one of EMAIL_USE_SSL or EMAIL_USE_TLS to True.")
 
 EMAIL_HOST_USER = os.environ.get(
     "EMAIL_HOST_USER",

@@ -1,12 +1,15 @@
 from django.contrib import admin
 from django.contrib.auth import get_user_model
+from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 
 
 User = get_user_model()
 
 
 @admin.register(User)
-class UserAdmin(admin.ModelAdmin):
+class UserAdmin(DjangoUserAdmin):
+
+    fieldsets = DjangoUserAdmin.fieldsets + (("Application role", {"fields": ("role",)}),)
 
     list_display = (
         'username',
@@ -39,7 +42,4 @@ class UserAdmin(admin.ModelAdmin):
     )
     def display_role(self, obj):
 
-        if obj.is_superuser:
-            return 'SUPER_ADMIN'
-
-        return obj.role
+        return obj.effective_role

@@ -22,10 +22,7 @@ class UserSerializer(serializers.ModelSerializer):
         )
 
     def get_role(self, obj):
-        if obj.is_superuser:
-            return 'SUPER_ADMIN'
-
-        return obj.role
+        return obj.effective_role
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -46,7 +43,7 @@ class RegisterSerializer(serializers.ModelSerializer):
             username=validated_data['username'],
             email=validated_data.get('email'),
             password=validated_data['password'],
-            role='STAFF',
+            role='CUSTOMER',
         )
 
         return user
