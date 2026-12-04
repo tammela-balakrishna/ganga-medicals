@@ -1,3 +1,4 @@
+import { getCatalogPrice } from '../../utils/catalogPrice'
 import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { fetchProduct } from '../../services/api'
@@ -154,6 +155,8 @@ export default function ProductDetail() {
 
   const productImage = product.image || null
 
+  const catalogPrice = getCatalogPrice(product)
+
   return (
     <div className="max-w-3xl mx-auto bg-white p-6 rounded shadow">
       <div className="flex gap-6">
@@ -204,7 +207,10 @@ export default function ProductDetail() {
               </div>
 
               <p className="text-sm text-gray-500 mt-1">
-                No active batch is currently available.
+                {catalogPrice.label}: ₹{catalogPrice.amount.toFixed(2)}
+              </p>
+              <p className="mt-1 text-sm text-gray-500">
+                Final price will be confirmed when stock is available.
               </p>
             </div>
           ) : (

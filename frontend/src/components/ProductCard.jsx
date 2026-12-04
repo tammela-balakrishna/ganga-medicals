@@ -1,3 +1,4 @@
+import { getCatalogPrice } from '../utils/catalogPrice'
 import React from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -35,6 +36,7 @@ export default function ProductCard({ product }) {
     null
 
 
+  const price = getCatalogPrice(product)
   const stock = Number(product.stock || 0)
 
   const isOutOfStock = stock <= 0
@@ -310,7 +312,7 @@ export default function ProductCard({ product }) {
               font-medium
               text-slate-400
             ">
-              Price
+              {price.label}
             </p>
 
             <p className="
@@ -319,7 +321,7 @@ export default function ProductCard({ product }) {
               tracking-tight
               text-emerald-600
             ">
-              ₹{Number(product.price || 0).toFixed(2)}
+              ₹{price.amount.toFixed(2)}
             </p>
 
           </div>
