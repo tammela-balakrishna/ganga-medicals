@@ -144,10 +144,17 @@ export default function BillDetails() {
             </div>
 
             <div className="uppercase">
-              {order.payment_method || "-"}
+              {order.payment_method === "cod" ? "Cash on Delivery" : order.payment_method || "-"}
             </div>
           </div>
 
+
+          {order.delivery_address && (
+            <div>
+              <p className="text-xs text-slate-500">Delivery address</p>
+              <p className="whitespace-pre-line">{order.delivery_address}</p>
+            </div>
+          )}
 
           <div>
             <div className="text-xs text-slate-500">

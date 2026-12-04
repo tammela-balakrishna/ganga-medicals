@@ -25,7 +25,7 @@ export default function CartPage() {
 
   const increaseQty = (item) => {
     updateQty(
-      item.product.id,
+      item.batch.id,
       item.qty + 1
     )
   }
@@ -36,7 +36,7 @@ export default function CartPage() {
     }
 
     updateQty(
-      item.product.id,
+      item.batch.id,
       item.qty - 1
     )
   }
@@ -267,12 +267,12 @@ export default function CartPage() {
                     const product = item.product
 
                     const itemTotal =
-                      Number(product.price) * item.qty
+                      Number(item.batch.selling_price) * item.qty
 
                     return (
 
                       <div
-                        key={product.id}
+                        key={item.batch.id}
                         className="
                           p-5
                           transition
@@ -371,7 +371,7 @@ export default function CartPage() {
                                   font-semibold
                                   text-emerald-600
                                 ">
-                                  ₹{product.price}
+                                  ₹{item.batch.selling_price}
                                 </p>
 
                               </div>
@@ -382,7 +382,7 @@ export default function CartPage() {
                               <button
                                 type="button"
                                 onClick={() =>
-                                  removeItem(product.id)
+                                  removeItem(item.batch.id)
                                 }
                                 aria-label={`Remove ${product.name}`}
                                 className="
@@ -773,7 +773,7 @@ export default function CartPage() {
                         font-semibold
                         text-slate-800
                       ">
-                        Secure Checkout
+                        Cash on Delivery
                       </p>
 
                       <p className="
@@ -781,7 +781,7 @@ export default function CartPage() {
                         text-xs
                         text-slate-500
                       ">
-                        Your payment information is protected
+                        Pay in cash when your order arrives
                       </p>
 
                     </div>

@@ -758,9 +758,7 @@ export default function NewBill() {
                   Card
                 </option>
 
-                <option value="razorpay">
-                  Razorpay
-                </option>
+
               </select>
 
             </div>

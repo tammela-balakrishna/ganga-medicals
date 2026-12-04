@@ -8,11 +8,11 @@ Quick start:
 
 ```bash
 python -m venv .venv
-source .venv/Scripts/activate  # Windows: .venv\Scripts\activate
+source .venv/bin/activate  # Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
-2. Create `.env` from `.env.example` and set DB credentials and Razorpay keys.
+2. Copy `.env.example` to `.env`. Local development uses SQLite by default. Set `DATABASE_URL` to use PostgreSQL.
 
 3. Run migrations and create superuser:
 
@@ -24,8 +24,6 @@ python manage.py runserver
 
 API endpoints:
 - `POST /api/auth/token/` - login (SimpleJWT)
-- `POST /api/payments/create-order/` - create razorpay order (authenticated)
-- `POST /api/payments/verify/` - verify payment signature
 - `GET /api/products/` - products
 - `GET /api/orders/` - orders
 

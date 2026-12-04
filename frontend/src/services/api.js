@@ -7,7 +7,9 @@ import axios from 'axios'
 
 const API_BASE = (
   import.meta.env.VITE_API_URL ||
-  'https://ganga-medicals.onrender.com/api'
+  (import.meta.env.DEV
+    ? 'http://localhost:8000/api'
+    : 'https://ganga-medicals.onrender.com/api')
 ).replace(/\/+$/, '') + '/'
 
 
@@ -631,34 +633,6 @@ export function updateOrder(id, data) {
 export function markOrderDelivered(id) {
   return api.post(`orders/${id}/mark_delivered/`)
 }
-
-// =====================================================
-// PAYMENTS
-// =====================================================
-
-export function createRazorpayOrder(
-  amount
-) {
-
-  return api.post(
-    'payments/create-order/',
-    {
-      amount,
-    }
-  )
-}
-
-
-export function verifyRazorpayPayment(
-  payload
-) {
-
-  return api.post(
-    'payments/verify/',
-    payload
-  )
-}
-
 
 // =====================================================
 // REPORTS

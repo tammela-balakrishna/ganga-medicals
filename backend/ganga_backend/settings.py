@@ -62,7 +62,6 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.products",
     "apps.orders",
-    "apps.payments",
     "apps.common",
     "apps.reports",
     "apps.inventory",
@@ -128,18 +127,23 @@ TEMPLATES = [
 
 DATABASE_URL = os.environ.get("DATABASE_URL")
 
-if not DATABASE_URL:
-    raise RuntimeError(
-        "DATABASE_URL environment variable is not configured."
-    )
-
-DATABASES = {
-    "default": dj_database_url.parse(
-        DATABASE_URL,
-        conn_max_age=600,
-        ssl_require=True,
-    )
-}
+if DATABASE_URL:
+    DATABASES = {
+        "default": dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=600,
+            ssl_require=not DEBUG,
+        )
+    }
+elif DEBUG:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
+else:
+    raise RuntimeError("DATABASE_URL environment variable is not configured.")
 
 
 # ============================================================
@@ -325,24 +329,13 @@ else:
 
 
 # ============================================================
-# RAZORPAY
-# ============================================================
-
-RAZORPAY_KEY = os.environ.get(
-    "RAZORPAY_KEY",
-)
-
-RAZORPAY_SECRET = os.environ.get(
-    "RAZORPAY_SECRET",
-)
-
-
-# ============================================================
 # EMAIL - GMAIL SMTP
 # ============================================================
 
 EMAIL_BACKEND = (
-    "django.core.mail.backends.smtp.EmailBackend"
+    "django.core.mail.backends.console.EmailBackend"
+    if DEBUG and not os.environ.get("EMAIL_HOST_USER", "").strip()
+    else "django.core.mail.backends.smtp.EmailBackend"
 )
 
 EMAIL_HOST = os.environ.get(

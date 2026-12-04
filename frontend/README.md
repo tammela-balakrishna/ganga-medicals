@@ -5,8 +5,8 @@ Frontend built with Vite + React + Tailwind.
 Install dependencies:
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Configure `.env` in project root with `VITE_API_URL` pointing to backend API.
+The development server uses `http://localhost:8000/api` by default. Set `VITE_API_URL` in `frontend/.env` if your backend runs elsewhere.

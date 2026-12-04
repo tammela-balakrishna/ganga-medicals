@@ -41,6 +41,9 @@ class OrderViewSet(viewsets.ModelViewSet):
         if self.action in [
             "mark_delivered",
             "cancel",
+            "update",
+            "partial_update",
+            "destroy",
         ]:
             return [
                 IsAdminOrSuper()

@@ -3,9 +3,9 @@
 Monorepo with `backend/` (Django + DRF) and `frontend/` (Vite + React + Tailwind).
 
 ## Prerequisites
-- Python 3.10+
-- Node 18+
-- PostgreSQL
+- Python 3.12+
+- Node 20+
+- PostgreSQL for production or local parity. Local development defaults to SQLite.
 - (Optional) Docker
 
 ## Backend setup
@@ -13,10 +13,10 @@ Monorepo with `backend/` (Django + DRF) and `frontend/` (Vite + React + Tailwind
 ```bash
 cd backend
 python -m venv .venv
-. .venv/Scripts/activate   # Windows
+source .venv/bin/activate  # Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 cp .env.example .env
-# edit .env with DB and Razorpay credentials
+# Set DATABASE_URL to use PostgreSQL instead of SQLite.
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver
@@ -28,13 +28,12 @@ Default API base: `http://localhost:8000/api`
 
 ```bash
 cd frontend
-npm install
-# create .env with VITE_API_URL=http://localhost:8000/api
+npm ci
+# Set VITE_API_URL in frontend/.env to override the local API URL.
 npm run dev
 ```
 
 ## Notes
+- Local password reset emails print to the Django console when SMTP is unconfigured.
 - JWT auth endpoints: `/api/auth/token/` and `/api/auth/token/refresh/`
-- Razorpay order creation: `POST /api/payments/create-order/` (authenticated)
-- Payment verify: `POST /api/payments/verify/`
 

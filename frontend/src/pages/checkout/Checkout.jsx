@@ -1,11 +1,10 @@
 import React, { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
   CreditCard,
-  LockKeyhole,
   MapPin,
   Phone,
   ShoppingBag,
@@ -16,11 +15,7 @@ import {
 } from 'lucide-react'
 
 import { useCart } from '../../contexts/CartContext'
-import {
-  createOrder,
-  createRazorpayOrder,
-  verifyRazorpayPayment,
-} from '../../services/api'
+import { createOrder } from '../../services/api'
 
 
 export default function Checkout() {
@@ -30,211 +25,59 @@ export default function Checkout() {
     clearCart,
   } = useCart()
 
-  const navigate = useNavigate()
-
   const [customerName, setCustomerName] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
+  const [deliveryAddress, setDeliveryAddress] = useState('')
+  const [placedOrder, setPlacedOrder] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
 
-  const pay = async () => {
+  const placeOrder = async () => {
+    if (loading || !items.length) return
     setError('')
-
-    if (items.length === 0) {
-      setError('Your cart is empty. Please add products before checkout.')
-      return
-    }
-
-    if (!import.meta.env.VITE_RAZORPAY_KEY) {
-      setError(
-        'Razorpay key is missing in the frontend environment.'
-      )
-      return
-    }
-
-    if (!window.Razorpay) {
-      setError(
-        'Razorpay checkout failed to load. Please refresh the page and try again.'
-      )
-      return
-    }
-
-    if (!customerName.trim()) {
-      setError('Please enter the customer name.')
-      return
-    }
-
-    if (!customerPhone.trim()) {
-      setError('Please enter the customer phone number.')
+    if (!customerName.trim() || !customerPhone.trim() || !deliveryAddress.trim()) {
+      setError('Enter your name, phone number, and delivery address.')
       return
     }
 
     setLoading(true)
-
     try {
-      /*
-       * 1. Create Razorpay order on Django backend
-       */
-
-      const r = await createRazorpayOrder(total)
-
-      const order = r.data.order
-
-      /*
-       * 2. Razorpay Checkout configuration
-       */
-
-      const options = {
-        key: import.meta.env.VITE_RAZORPAY_KEY,
-
-        amount: order.amount,
-
-        currency: order.currency || 'INR',
-
-        name: 'Ganga Medicals',
-
-        description: 'Pharmacy order payment',
-
-        order_id: order.id,
-
-        prefill: {
-          name: customerName,
-          contact: customerPhone,
-        },
-
-        theme: {
-          color: '#059669',
-        },
-
-        handler: async function (response) {
-          try {
-
-            /*
-             * 3. Verify Razorpay payment
-             */
-
-            const verify = await verifyRazorpayPayment({
-              razorpay_order_id:
-                response.razorpay_order_id,
-
-              razorpay_payment_id:
-                response.razorpay_payment_id,
-
-              razorpay_signature:
-                response.razorpay_signature,
-            })
-
-
-            /*
-             * 4. Payment verified
-             */
-
-            if (verify.data?.status === 'verified') {
-
-              /*
-               * 5. Create application order
-               */
-
-              await createOrder({
-                customer_name:
-                  customerName || undefined,
-
-                customer_phone:
-                  customerPhone || undefined,
-
-                items: items.map((item) => ({
-                  product_id: item.product.id,
-
-                  quantity: item.qty,
-
-                  unit_price: item.product.price,
-                })),
-              })
-
-
-              /*
-               * 6. Clear cart
-               */
-
-              clearCart()
-
-              /*
-               * 7. Success
-               */
-
-              alert(
-                'Payment successful and order placed'
-              )
-
-              navigate('/products')
-
-            } else {
-
-              setError(
-                'Payment verification failed. Please contact support if money was deducted.'
-              )
-
-            }
-
-          } catch (e) {
-
-            console.error(e)
-
-            setError(
-              'Payment verification error. Please contact support if money was deducted.'
-            )
-
-          }
-        },
-
-        modal: {
-          ondismiss: function () {
-            setLoading(false)
-          },
-        },
-      }
-
-
-      /*
-       * 8. Open Razorpay
-       */
-
-      const razorpay =
-        new window.Razorpay(options)
-
-      razorpay.on(
-        'payment.failed',
-        function (response) {
-          console.error(
-            'Razorpay payment failed:',
-            response.error
-          )
-
-          setError(
-            response?.error?.description ||
-            'Payment failed. Please try again.'
-          )
-
-          setLoading(false)
-        }
-      )
-
-      razorpay.open()
-
-    } catch (e) {
-
-      console.error(e)
-
-      setError(
-        e?.response?.data?.detail ||
-        'Could not initiate payment. Please try again.'
-      )
-
+      const { data } = await createOrder({
+        customer_name: customerName.trim(),
+        customer_phone: customerPhone.trim(),
+        delivery_address: deliveryAddress.trim(),
+        payment_method: 'cod',
+        items: items.map(({ product, batch, qty }) => ({
+          product_id: product.id,
+          batch_id: batch.id,
+          quantity: qty,
+        })),
+      })
+      clearCart()
+      setPlacedOrder(data)
+    } catch (error) {
+      const data = error.response?.data
+      setError(data?.detail || data?.items || data?.customer_phone?.[0] || 'Could not place your order. Please try again.')
+    } finally {
       setLoading(false)
     }
   }
 
+  if (placedOrder) {
+    return (
+      <div className="mx-auto max-w-md rounded-2xl bg-white p-8 text-center shadow-sm">
+        <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
+        <h1 className="mt-4 text-xl font-bold">Order #{placedOrder.id} placed</h1>
+        <p className="mt-2 text-slate-600">
+          Pay ₹{Number(placedOrder.total_amount).toFixed(2)} in cash on delivery.
+        </p>
+        <Link to="/products" className="mt-5 inline-block font-semibold text-emerald-700">
+          Continue shopping
+        </Link>
+      </div>
+    )
+  }
 
   /*
    * Empty cart
@@ -719,12 +562,12 @@ export default function Checkout() {
                   const product = item.product
 
                   const itemTotal =
-                    Number(product.price) * item.qty
+                    Number(item.batch.selling_price) * item.qty
 
                   return (
 
                     <div
-                      key={product.id}
+                      key={item.batch.id}
                       className="
                         flex
                         gap-4
@@ -850,7 +693,22 @@ export default function Checkout() {
             </section>
 
 
-            {/* Secure payment information */}
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <label htmlFor="deliveryAddress" className="mb-2 block text-sm font-semibold text-slate-700">
+                Delivery address
+              </label>
+              <textarea
+                id="deliveryAddress"
+                autoComplete="street-address"
+                maxLength={500}
+                rows={3}
+                value={deliveryAddress}
+                onChange={(event) => setDeliveryAddress(event.target.value)}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm"
+              />
+            </section>
+
+            {/* Cash on Delivery */}
 
             <div className="
               rounded-2xl
@@ -889,7 +747,7 @@ export default function Checkout() {
                     font-semibold
                     text-emerald-900
                   ">
-                    Secure Payment
+                    Cash on Delivery
                   </h3>
 
                   <p className="
@@ -898,9 +756,7 @@ export default function Checkout() {
                     leading-relaxed
                     text-emerald-700
                   ">
-                    Your payment is securely processed through
-                    Razorpay. We never store your card or payment
-                    credentials.
+                    Pay in cash when your order is delivered.
                   </p>
 
                 </div>
@@ -953,7 +809,7 @@ export default function Checkout() {
                   text-xs
                   text-slate-500
                 ">
-                  Review your payment details
+                  Review your order details
                 </p>
 
               </div>
@@ -1090,7 +946,7 @@ export default function Checkout() {
 
                 <button
                   type="button"
-                  onClick={pay}
+                  onClick={placeOrder}
                   disabled={loading}
                   className="
                     group
@@ -1132,16 +988,15 @@ export default function Checkout() {
                         border-t-white"                      
                         />
 
-                      Processing Payment...
+                      Placing order…
 
                     </>
 
                   ) : (
 
                     <>
-                      <LockKeyhole className="h-4 w-4 "/>
 
-                      Pay ₹{Number(total).toFixed(2)}
+                      Place COD order
 
                       <ArrowRight
                         className="
@@ -1157,25 +1012,6 @@ export default function Checkout() {
                   )}
 
                 </button>
-
-
-                {/* Razorpay */}
-
-                <div className="
-                  mt-4
-                  flex
-                  items-center
-                  justify-center
-                  gap-2
-                  text-xs
-                  text-slate-400
-                ">
-
-                  <LockKeyhole className="h-3.5 w-3.5" />
-
-                  Secure payment powered by Razorpay
-
-                </div>
 
 
                 {/* Benefits */}
@@ -1264,7 +1100,7 @@ export default function Checkout() {
                         font-semibold
                         text-slate-800
                       ">
-                        Verified Payment
+                        Pay on delivery
                       </p>
 
                       <p className="
@@ -1272,7 +1108,7 @@ export default function Checkout() {
                         text-xs
                         text-slate-500
                       ">
-                        Payments are verified securely.
+                        Cash is collected when your order arrives.
                       </p>
 
                     </div>

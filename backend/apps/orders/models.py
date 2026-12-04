@@ -18,7 +18,8 @@ class Order(TimeStampedModel):
         CASH = "cash", "Cash"
         UPI = "upi", "UPI"
         CARD = "card", "Card"
-        RAZORPAY = "razorpay", "Razorpay"
+        COD = "cod", "Cash on Delivery"
+        RAZORPAY = "razorpay", "Razorpay"  # Historical orders
 
     customer_name = models.CharField(
         max_length=255,
@@ -31,6 +32,8 @@ class Order(TimeStampedModel):
         blank=True,
         null=True,
     )
+
+    delivery_address = models.CharField(max_length=500, blank=True)
 
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -84,43 +87,6 @@ class Order(TimeStampedModel):
 
 
 class OrderItem(models.Model):
-
-    order = models.ForeignKey(
-        Order,
-        related_name="items",
-        on_delete=models.CASCADE,
-    )
-
-    product = models.ForeignKey(
-        Product,
-        on_delete=models.PROTECT,
-        related_name="order_items",
-    )
-
-    batch = models.ForeignKey(
-        ProductBatch,
-        on_delete=models.PROTECT,
-        related_name="order_items",
-        null=True,
-        blank=True,
-    )
-
-    quantity = models.PositiveIntegerField()
-
-    unit_price = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-    )
-
-    def get_total(self):
-        return self.quantity * self.unit_price
-
-    def __str__(self):
-        return (
-            f"{self.order} - "
-            f"{self.product.name} - "
-            f"{self.quantity}"
-        )
 
     order = models.ForeignKey(
         Order,

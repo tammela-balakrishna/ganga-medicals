@@ -1,4 +1,3 @@
-```python
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
@@ -145,6 +144,14 @@ class StockTransaction(TimeStampedModel):
         related_name="stock_transactions",
     )
 
+    order = models.ForeignKey(
+        "orders.Order",
+        on_delete=models.SET_NULL,
+        related_name="stock_transactions",
+        null=True,
+        blank=True,
+    )
+
     transaction_type = models.CharField(
         max_length=30,
         choices=TransactionType.choices,
@@ -181,4 +188,3 @@ class StockTransaction(TimeStampedModel):
             f"{self.transaction_type} - "
             f"{self.quantity}"
         )
-```
