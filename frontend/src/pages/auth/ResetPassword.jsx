@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AuthPage, PasswordField } from '../../components/AuthPage'
 
@@ -8,6 +8,7 @@ import { getSupabaseSession, supabase } from '../../services/supabaseAuth'
 
 export default function ResetPassword() {
   const { uid, token } = useParams()
+  const hasDjangoParams = Boolean(uid && token)
 
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -16,9 +17,59 @@ export default function ResetPassword() {
   const [showConfirmPassword, setShowConfirmPassword] =
     useState(false)
 
+  const [checkingLink, setCheckingLink] = useState(!hasDjangoParams)
+  const [hasRecoverySession, setHasRecoverySession] = useState(hasDjangoParams)
+
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (hasDjangoParams) {
+      setHasRecoverySession(true)
+      setCheckingLink(false)
+      return
+    }
+
+    if (!supabase) {
+      setHasRecoverySession(false)
+      setCheckingLink(false)
+      return
+    }
+
+    let active = true
+
+    const verifySession = async () => {
+      try {
+        const session = await getSupabaseSession()
+        if (!active) return
+        if (session) {
+          setHasRecoverySession(true)
+        }
+      } catch (err) {
+        console.error('Failed to verify recovery session:', err)
+      } finally {
+        if (active) {
+          setCheckingLink(false)
+        }
+      }
+    }
+
+    verifySession()
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return
+      if (event === 'PASSWORD_RECOVERY' || session) {
+        setHasRecoverySession(true)
+        setCheckingLink(false)
+      }
+    })
+
+    return () => {
+      active = false
+      subscription.unsubscribe()
+    }
+  }, [hasDjangoParams])
 
 
   const getErrorMessage = (err) => {
@@ -60,8 +111,13 @@ export default function ResetPassword() {
 
     setError('')
 
-    if ((!uid || !token) && !supabase) {
+    if (!hasDjangoParams && !supabase) {
       setError('Invalid or incomplete password reset link.')
+      return
+    }
+
+    if (!hasDjangoParams && !hasRecoverySession) {
+      setError('This reset link is invalid or expired.')
       return
     }
 
@@ -80,10 +136,13 @@ export default function ResetPassword() {
     setLoading(true)
 
     try {
-      if (uid && token) {
+      if (hasDjangoParams) {
         await api.post('auth/users/reset_password_confirm/', { uid, token, new_password: password })
       } else {
-        if (!await getSupabaseSession()) throw new Error('This reset link is invalid or expired.')
+        const session = await getSupabaseSession()
+        if (!session && !hasRecoverySession) {
+          throw new Error('This reset link is invalid or expired.')
+        }
         const { error } = await supabase.auth.updateUser({ password })
         if (error) throw error
       }
@@ -110,6 +169,16 @@ export default function ResetPassword() {
         <div className="flow-stack">
           <p role="status">Your password has been reset.</p>
           <Link className="button-primary" to="/login">Sign in</Link>
+        </div>
+      ) : checkingLink ? (
+        <div className="flow-stack">
+          <p className="text-sm text-slate-600" role="status">Verifying reset link…</p>
+        </div>
+      ) : !hasDjangoParams && !hasRecoverySession ? (
+        <div className="flow-stack">
+          <p className="action-error" role="alert">Invalid or incomplete password reset link.</p>
+          <Link className="button-primary" to="/forgot-password">Request a new reset link</Link>
+          <Link className="text-button" to="/login">Back to sign in</Link>
         </div>
       ) : (
         <form className="flow-stack" onSubmit={submit}>
