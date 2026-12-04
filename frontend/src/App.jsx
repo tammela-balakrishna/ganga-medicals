@@ -85,7 +85,7 @@ export default function App() {
           />
 
           <Route
-            path="/reset-password/:uid/:token"
+            path="/reset-password/:uid?/:token?"
             element={<ResetPassword />}
           />
 

@@ -1,3 +1,6 @@
+from unittest.mock import Mock, patch
+
+from django.test import override_settings
 from django.contrib.auth import get_user_model
 from rest_framework.test import APITestCase
 
@@ -43,3 +46,51 @@ class AccountRoleTests(APITestCase):
         self.assertEqual(self.client.get("/api/inventory/").status_code, 200)
         self.sign_in("legacy", "CUSTOMER")
         self.assertEqual(self.client.get("/api/inventory/").status_code, 403)
+
+
+
+@override_settings(
+    SUPABASE_AUTH_URL="https://example.supabase.co",
+    SUPABASE_PUBLISHABLE_KEY="test-public-key",
+)
+class SupabaseAccountTests(APITestCase):
+    subject = "dd6955f4-71e1-4508-ae47-ec31b6af23b0"
+
+    @patch("apps.accounts.supabase_auth.requests.get")
+    def test_verified_new_identity_gets_only_customer_permissions(self, get_identity):
+        get_identity.return_value = Mock(status_code=200, **{"json.return_value": {
+            "id": self.subject, "email": "new@example.test",
+            "email_confirmed_at": "2026-12-04T10:00:00Z",
+            "user_metadata": {"role": "SUPER_ADMIN"},
+        }})
+        self.client.credentials(HTTP_AUTHORIZATION="Supabase sample-token")
+        profile = self.client.get("/api/auth/users/me/")
+        self.assertEqual(profile.status_code, 200)
+        self.assertEqual(profile.data["role"], "CUSTOMER")
+        user = get_user_model().objects.get(supabase_id=self.subject)
+        self.assertFalse(user.has_usable_password())
+        self.assertFalse(user.is_staff)
+        self.assertEqual(self.client.get("/api/inventory/").status_code, 403)
+
+    @patch("apps.accounts.supabase_auth.requests.get")
+    def test_existing_email_is_not_automatically_linked(self, get_identity):
+        user = get_user_model().objects.create_user(
+            "existing-admin", "existing@example.test", "test-password", role="ADMIN"
+        )
+        get_identity.return_value = Mock(status_code=200, **{"json.return_value": {
+            "id": self.subject, "email": "EXISTING@example.test",
+            "email_confirmed_at": "2026-12-04T10:00:00Z",
+        }})
+        self.client.credentials(HTTP_AUTHORIZATION="Supabase sample-token")
+        self.assertEqual(self.client.get("/api/auth/users/me/").status_code, 403)
+        user.refresh_from_db()
+        self.assertIsNone(user.supabase_id)
+
+    @patch("apps.accounts.supabase_auth.requests.get")
+    def test_unconfirmed_identity_cannot_register(self, get_identity):
+        get_identity.return_value = Mock(status_code=200, **{"json.return_value": {
+            "id": self.subject, "email": "new@example.test",
+        }})
+        self.client.credentials(HTTP_AUTHORIZATION="Supabase sample-token")
+        self.assertEqual(self.client.get("/api/auth/users/me/").status_code, 401)
+        self.assertFalse(get_user_model().objects.filter(supabase_id=self.subject).exists())

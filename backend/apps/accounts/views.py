@@ -99,6 +99,12 @@ class UserViewSet(viewsets.ModelViewSet):
         POST /api/auth/users/
         """
 
+        if settings.SUPABASE_AUTH_URL:
+            return Response(
+                {"detail": "Register through Supabase Auth."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         serializer = self.get_serializer(
             data=request.data
         )

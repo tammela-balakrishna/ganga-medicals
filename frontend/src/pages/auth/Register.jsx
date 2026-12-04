@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { AuthPage, PasswordField } from '../../components/AuthPage'
 
 import api from '../../services/api'
+import { supabase } from '../../services/supabaseAuth'
 
 
 export default function Register() {
@@ -27,6 +28,16 @@ export default function Register() {
     setLoading(true)
 
     try {
+      if (supabase) {
+        const { error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { emailRedirectTo: `${window.location.origin}/login` },
+        })
+        if (error) throw error
+        navigate('/login', { replace: true, state: { checkEmail: true } })
+        return
+      }
       /*
        * Create Django user
        */
@@ -80,10 +91,10 @@ export default function Register() {
   return (
     <AuthPage title="Create a customer account">
       <form className="flow-stack" onSubmit={submit}>
-        <label className="store-field">
+        {!supabase && <label className="store-field">
           Username
           <input required autoComplete="username" value={username} onChange={event => setUsername(event.target.value)} />
-        </label>
+        </label>}
         <label className="store-field">
           Email address
           <input required type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} />

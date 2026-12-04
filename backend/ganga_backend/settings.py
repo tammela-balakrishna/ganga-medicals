@@ -247,8 +247,14 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # DJANGO REST FRAMEWORK
 # ============================================================
 
+SUPABASE_AUTH_URL = os.environ.get("SUPABASE_AUTH_URL", "").strip().rstrip("/")
+SUPABASE_PUBLISHABLE_KEY = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "").strip()
+if bool(SUPABASE_AUTH_URL) != bool(SUPABASE_PUBLISHABLE_KEY):
+    raise RuntimeError("Configure both Supabase Auth settings together.")
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
+        "apps.accounts.supabase_auth.SupabaseAuthentication",
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
 

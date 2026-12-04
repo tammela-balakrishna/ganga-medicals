@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { AuthPage, PasswordField } from '../../components/AuthPage'
 
 import api from '../../services/api'
+import { getSupabaseSession, supabase } from '../../services/supabaseAuth'
 
 
 export default function ResetPassword() {
@@ -59,7 +60,7 @@ export default function ResetPassword() {
 
     setError('')
 
-    if (!uid || !token) {
+    if ((!uid || !token) && !supabase) {
       setError('Invalid or incomplete password reset link.')
       return
     }
@@ -79,14 +80,13 @@ export default function ResetPassword() {
     setLoading(true)
 
     try {
-      await api.post(
-        'auth/users/reset_password_confirm/',
-        {
-          uid,
-          token,
-          new_password: password,
-        }
-      )
+      if (uid && token) {
+        await api.post('auth/users/reset_password_confirm/', { uid, token, new_password: password })
+      } else {
+        if (!await getSupabaseSession()) throw new Error('This reset link is invalid or expired.')
+        const { error } = await supabase.auth.updateUser({ password })
+        if (error) throw error
+      }
 
       setSuccess(true)
     } catch (err) {

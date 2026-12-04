@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom'
 import { AuthPage } from '../../components/AuthPage'
 
 import api from '../../services/api'
+import { supabase } from '../../services/supabaseAuth'
 
 
 export default function ForgotPassword() {
 
+  const [provider, setProvider] = useState(supabase ? 'supabase' : 'django')
   const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
@@ -72,12 +74,14 @@ export default function ForgotPassword() {
        * /api/auth/users/reset_password/
        */
 
-      await api.post(
-        'auth/users/reset_password/',
-        {
-          email: email.trim(),
-        }
-      )
+      if (provider === 'supabase') {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: `${window.location.origin}/reset-password`,
+        })
+        if (error) throw error
+      } else {
+        await api.post('auth/users/reset_password/', { email: email.trim() })
+      }
 
       setSuccess(true)
 
@@ -102,6 +106,15 @@ export default function ForgotPassword() {
   return (
     <AuthPage title="Reset password">
       <form className="flow-stack" onSubmit={submit}>
+        {supabase && (
+          <label className="store-field">
+            Account type
+            <select value={provider} onChange={event => { setProvider(event.target.value); setSuccess(false) }}>
+              <option value="supabase">Email sign-in</option>
+              <option value="django">Existing username</option>
+            </select>
+          </label>
+        )}
         <p className="text-sm text-slate-600">Enter the email associated with your account.</p>
         <label className="store-field">
           Email address

@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { getSupabaseSession } from './supabaseAuth'
 
 
 // =====================================================
@@ -77,22 +78,17 @@ function clearAuthTokens() {
 
 api.interceptors.request.use(
 
-  (config) => {
-
-    const accessToken =
-      getAccessToken()
-
-
+  async (config) => {
+    const accessToken = getAccessToken()
     if (accessToken) {
-
-      config.headers =
-        config.headers || {}
-
-      config.headers.Authorization =
-        `Bearer ${accessToken}`
+      config.headers.Authorization = `Bearer ${accessToken}`
+    } else {
+      const session = await getSupabaseSession()
+      if (session?.access_token) {
+        config.headers.Authorization = `Supabase ${session.access_token}`
+        config.supabaseSession = true
+      }
     }
-
-
     return config
   },
 
@@ -197,7 +193,7 @@ api.interceptors.response.use(
     // Prevent infinite retry loop
     // -------------------------------------------------
 
-    if (originalRequest._retry) {
+    if (originalRequest._retry || originalRequest.supabaseSession) {
 
       return Promise.reject(error)
     }

@@ -39,3 +39,21 @@ Use SSL on port 465 or STARTTLS on port 587. Enable only one of
 `EMAIL_USE_SSL` and `EMAIL_USE_TLS`. The Render Free web service blocks
 outbound SMTP on both ports. Live password-reset email on this plan requires
 an HTTPS email provider instead of Gmail SMTP.
+
+## Staged Supabase Auth rollout
+
+Keep email confirmation enabled in Supabase and configure custom SMTP there.
+Set the Site URL to `https://gangamedicals.vercel.app` and allow exactly
+`https://gangamedicals.vercel.app/login` and
+`https://gangamedicals.vercel.app/reset-password` as redirects.
+
+- Run the Django migration before enabling the new sign-in flow.
+- Set `SUPABASE_AUTH_URL` and `SUPABASE_PUBLISHABLE_KEY` on the API.
+  Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` to the matching
+  values for the frontend. Use only the publishable key in the browser.
+- Django still assigns and enforces roles. Existing users can select **Existing
+  username** to keep their Django sign-in during the rollout. Django will never
+  transfer an existing role or order history based on an email match alone.
+  Existing accounts need a separate verified linking step.
+- Verify signup confirmation, reset email delivery, and existing staff sign-in
+  with test accounts before enabling the flow in production.

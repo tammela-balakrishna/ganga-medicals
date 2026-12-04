@@ -8,12 +8,14 @@ import {
 
 import { AuthPage, PasswordField } from '../../components/AuthPage'
 
+import { supabase } from '../../services/supabaseAuth'
 import { useAuth } from '../../contexts/AuthContext'
 
 
 export default function Login() {
 
   const { state } = useLocation()
+  const [provider, setProvider] = useState(supabase ? 'supabase' : 'django')
   const [username, setUsername] = useState(state?.registeredUsername ?? '')
   const [password, setPassword] = useState('')
 
@@ -122,7 +124,8 @@ export default function Login() {
       const result =
         await auth.login(
           username.trim(),
-          password
+          password,
+          provider
         )
 
 
@@ -182,10 +185,20 @@ export default function Login() {
   return (
     <AuthPage title="Sign in">
       {state?.registeredUsername && <p className="mb-4 text-sm text-emerald-700" role="status">Customer account created. Sign in to continue.</p>}
+      {state?.checkEmail && <p className="mb-4 text-sm text-emerald-700" role="status">Check your email to confirm your account before signing in.</p>}
       <form className="flow-stack" onSubmit={submit}>
+        {supabase && (
+          <label className="store-field">
+            Account type
+            <select value={provider} onChange={event => setProvider(event.target.value)}>
+              <option value="supabase">Email sign-in</option>
+              <option value="django">Existing username</option>
+            </select>
+          </label>
+        )}
         <label className="store-field">
-          Username
-          <input required autoComplete="username" value={username} onChange={event => setUsername(event.target.value)} />
+          {provider === 'supabase' ? 'Email address' : 'Username'}
+          <input required type={provider === 'supabase' ? 'email' : 'text'} autoComplete="username" value={username} onChange={event => setUsername(event.target.value)} />
         </label>
         <PasswordField label="Password" required autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} visible={showPassword} onToggle={() => setShowPassword(value => !value)} />
         <Link className="text-button" to="/forgot-password">Forgot password?</Link>

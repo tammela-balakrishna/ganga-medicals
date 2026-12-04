@@ -16,6 +16,8 @@ class User(AbstractUser):
         default='CUSTOMER',
     )
 
+    supabase_id = models.UUIDField(unique=True, null=True, blank=True, editable=False)
+
     @property
     def effective_role(self):
         if self.is_superuser:
