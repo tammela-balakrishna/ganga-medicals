@@ -67,13 +67,6 @@ export default function ForgotPassword() {
 
     try {
 
-      /*
-       * Djoser password reset endpoint
-       *
-       * POST:
-       * /api/auth/users/reset_password/
-       */
-
       if (provider === 'supabase') {
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
           redirectTo: `${window.location.origin}/reset-password`,
